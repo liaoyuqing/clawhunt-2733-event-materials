@@ -5,7 +5,7 @@
 
 $ python 2733-r22-force-fallback.py
 [warn] CJK CID unavailable; ASCII proof mode
-SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=14 texts_ok=9 retheme=9 edges=4 fonts=Helvetica)
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=Helvetica)
 # exit=0
 
 # what still holds when the CID face is unavailable
@@ -17,4 +17,4 @@ SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=
 # - the Chinese layout is the repository PDF / PNG, set in the built-in CID face
 
 # sample string read back from out/default/seat-cards-30.pdf:
-# Member Space / Guest 01 (G01) / Example Co 1 / Seat 1
+# Guest 01 (G01) / Example Co 1 / MSP (three text draws per page)

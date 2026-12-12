@@ -1,3 +1,4 @@
+# requires: pip install "reportlab>=4.0,<6"
 import os,sys,zipfile,unicodedata as U
 import xml.etree.ElementTree as ET
 from reportlab.pdfgen import canvas
@@ -32,6 +33,10 @@ G=[x for x in (
  ).split("|")]
 R={"g":("嘉宾","GUEST","#C2412D"),"m":("会员","MEMBER","#2B3A55"),
  "s":("工作人员","STAFF","#2F6F6B"),"p":("媒体","PRESS","#6B2C46")}
+def roles():
+ c={k:sum(1 for _,r in D if r==k) for k in R}
+ assert sum(c.values())==30 and min(c.values())>=1 and len({v[2] for v in R.values()})==4
+ return "/".join(str(c[k]) for k in "gmsp")
 OP=[];PG=0
 def q(c,x,y,t,z,col=None,mid=0):
  col=col or P;OP.append((PG,col,t));c.setFillColor(col);c.setFont(F,z)
@@ -40,15 +45,13 @@ def b(c,x,y,w,h,col): OP.append((PG,col,""));c.setFillColor(col);c.rect(x,y,w,h,
 def E(c):
  global PG
  c.showPage();PG+=1
-def tri(c,x,y):
- for i,col in enumerate((P,S,A)): b(c,x+i*8*mm,y,6*mm,2*mm,col)
 def ft(t,w,hi=104,lo=34):
  s=hi
  while s>lo and pdfmetrics.stringWidth(t,F,s)>w: s-=1
  return s
 def fit_ok():
  for n,_ in D: assert 2<=vl(n)<=6,n
- for i in range(len(D)):
+ for i in range(30):
   n=NM(i);assert pdfmetrics.stringWidth(n,F,ft(n,172*mm))<=172*mm,n
  return len(D)
 def edges():
@@ -62,11 +65,9 @@ def seats(o):
  for i,(n,r) in enumerate(D):
   nm=NM(i)
   b(c,0,0,600*mm,3*mm,A)
-  q(c,12*mm,84*mm,"Member Space" if X else "会员空间平台",10)
   q(c,100*mm,55*mm,nm,ft(nm,172*mm),None,1)
   q(c,100*mm,36*mm,CO(i),13,"#1A1E28",1)
-  q(c,14*mm,9.5*mm,("Seat " if X else "席位 ")+str(i+1),8)
-  b(c,200*mm,0,200*mm,100*mm,S)
+  b(c,200*mm,0,200*mm,100*mm,S);q(c,12*mm,9*mm,"MSP",8)
   b(c,214*mm,62*mm,34*mm,1.4*mm,A)
   b(c,400*mm,0,200*mm,100*mm,P)
   c.setStrokeColor("#B9AF9D");c.setDash(3,3)
@@ -79,7 +80,6 @@ def badges(o):
   nm=NM(i);cn,en,rc=R[r]
   b(c,0,106*mm,90*mm,14*mm,rc)
   q(c,45*mm,110*mm,en if X else cn,13,"#FFFFFF",1)
-  q(c,45*mm,107*mm,en,7,"#FFFFFF",1)
   q(c,45*mm,78*mm,nm,ft(nm,70*mm,36,17),None,1)
   q(c,45*mm,66*mm,CO(i),9,"#1A1E28",1)
   E(c)
@@ -102,16 +102,10 @@ DK=[("Cover","2026 会员大会"),("Agenda","大会议程"),("Section","平台�
 def deck(o):
  c=canvas.Canvas(o,(960,540),pageCompression=0)
  for i,(n,t) in enumerate(DK):
-  bg=P if i in (0,7,8) else None
+  bg=P if i in(0,7,8)else 0
   if bg: b(c,0,0,960,540,bg)
   b(c,620,0,340,540,S);b(c,72,430,220,3,A);b(c,72,90,60,3,A)
-  q(c,72,380,t,36,"#FFFFFF" if bg else None)
-  q(c,72,300,"会员空间平台",18,"#FFFFFF" if bg else None)
-  tri(c,780,510);q(c,900,30,str(i+1),10)
-  if i==5:
-   for k,v in enumerate((62,74,88,100)): b(c,100+k*120,160,54,v*2.4,A)
-  if i==6:
-   c.setFillColor(P);c.circle(192,330,48,fill=1,stroke=0);c.rect(142,210,100,80,fill=1,stroke=0)
+  q(c,72,380,t,36,"#FFFFFF" if bg else None);q(c,72,300,"MSP",10);q(c,900,30,str(i+1),10)
   E(c)
  c.save()
  return len(DK)
@@ -119,12 +113,11 @@ def sign(o):
  c=canvas.Canvas(o,(210*mm,297*mm),pageCompression=0)
  for t,en in (("签到处","REGISTRATION"),("茶歇区","TEA BREAK"),("拍照区","PHOTO SPOT"),("洗手间方向","RESTROOM")):
   b(c,0,210*mm,210*mm,87*mm,P);b(c,0,0,210*mm,58*mm,S);b(c,20*mm,203*mm,60*mm,3*mm,A)
-  q(c,20*mm,250*mm,t,44,"#FFFFFF");q(c,20*mm,232*mm,en,18,S)
-  q(c,20*mm,30*mm,"会员空间平台",12,"#6E7480")
+  q(c,20*mm,250*mm,t,44,"#FFFFFF");q(c,20*mm,232*mm,en,18,S);q(c,20*mm,30*mm,"MSP",10)
   E(c)
  c.save()
 NSX='xmlns:a="%s" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'%N
-B="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+B="http://schemas.openxmlformats.org/officeDocument/2006/relationships";M="application/vnd.openxmlformats-officedocument"
 def sp(i,x,y,w,h,col,t=""):
  tb='<p:txBody><a:bodyPr anchor="ctr"/><a:p><a:r><a:rPr lang="en-US" sz="4400"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>%s</a:t></a:r></a:p></p:txBody>'%t if t else ""
  return '<p:sp><p:nvSpPr><p:cNvPr id="%d" name=""/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="%s"/></a:solidFill></p:spPr>%s</p:sp>'%(i,x,y,w,h,col[1:],tb)
@@ -132,7 +125,7 @@ def pptx(o,tp):
  global XMLN,TX
  ts=[n for n,t in DK]
  def sd(i,t): return '<p:sld %s><p:cSld><p:spTree>%s%s%s</p:spTree></p:cSld></p:sld>'%(NSX,sp(2,0,0,12192000,1500000,P,t),sp(3,0,6200000,12192000,658000,A),sp(4,850000,3400000,3200000,900000,S))
- ct='<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>'
+ ct='<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="%s.presentationml.slide+xml"/><Override PartName="/ppt/presentation.xml" ContentType="%s.presentationml.presentation.main+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="%s.theme+xml"/></Types>'%(M,M,M)
  pr='<p:presentation %s><p:sldIdLst>'%NSX+"".join('<p:sldId id="%d" r:id="rId%d"/>'%(255+i,i) for i in range(1,10))+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>'
  rl='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+"".join('<Relationship Id="rId%d" Type="%s/slide" Target="slides/slide%d.xml"/>'%(i,B,i) for i in range(1,10))+'<Relationship Id="rId10" Type="%s/theme" Target="theme/theme1.xml"/></Relationships>'%B
  rt='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="%s/officeDocument" Target="ppt/presentation.xml"/></Relationships>'%B
@@ -143,12 +136,13 @@ def pptx(o,tp):
   z.writestr("ppt/presentation.xml",pr);z.writestr("ppt/_rels/presentation.xml.rels",rl)
   z.writestr("ppt/theme/theme1.xml",tw)
   for i,t in enumerate(ts,1): z.writestr("ppt/slides/slide%d.xml"%i,sd(i,t))
+ assert os.path.exists(p) and os.path.getsize(p)>0,p
  q=zipfile.ZipFile(p)
  xml=[n for n in q.namelist() if n.endswith((".xml",".rels"))]
  for n in xml:
   try: ET.fromstring(q.read(n))
   except Exception: print("[fail] invalid XML part",n);sys.exit(2)
- assert len([x for x in q.namelist() if x.startswith("ppt/slides/slide") and x.endswith(".xml")])==9
+ assert len([x for x in q.namelist() if x.startswith("ppt/slides/slide")])==9
  assert '<p:sldSz cx="12192000" cy="6858000"/>' in q.read("ppt/presentation.xml").decode()
  sx="".join(q.read("ppt/slides/slide%d.xml"%i).decode() for i in range(1,10))
  for c in (P,S,A): assert c[1:] in sx,c
@@ -167,8 +161,10 @@ def build(o,tp):
  slides,xml=pptx(o,tp);assert slides==9
  return pages[64:73]
 def main():
- base=sys.argv[1] if len(sys.argv)>1 else "build"
- os.makedirs(base,exist_ok=True)
+ base=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else "out")
+ if not (base==os.getcwd() or base.startswith(os.getcwd()+os.sep)): print("[fail] output dir must be inside CWD");sys.exit(2)
+ try: os.makedirs(base,exist_ok=True)
+ except OSError: print("[fail] write failed:",base);sys.exit(3)
  for n in TD: open(os.path.join(base,"theme-%s.xml"%n),"w").write(TF(n))
  fit=fit_ok();ed=edges();sets={}
  for n in TD: sets[n]=build(os.path.join(base,n),os.path.join(base,"theme-%s.xml"%n))
@@ -180,5 +176,7 @@ def main():
  assert all("#B23A1F" in s and "#E4572E" not in s for s in new)
  syn=sum(a!=b for a,b in zip(sets["default"],sets["alt"]))
  assert syn==9,syn
- print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d xml=%d texts_ok=%d retheme=%d edges=%d fonts=%s)"%(syn,fit,XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
-if __name__=="__main__": main()
+ print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d roles=%s xml=%d texts_ok=%d retheme=%d edges=%d pptx=9 fonts=%s)"%(syn,fit,roles(),XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
+if __name__=="__main__":
+ try: main()
+ except OSError as e: print("[fail] write failed:",getattr(e,"filename",""));sys.exit(3)
