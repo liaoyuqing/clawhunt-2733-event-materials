@@ -1,10 +1,24 @@
-# 2733 self-contained minimal rebuild — recorded run
-# environment: an empty directory containing only selfcontained.py
-# python 3.11 + reportlab; no repository files, no network, no font binary
+# selfcontained.py — single-file, no network, AC-covering generator
+# environment: empty directory containing only selfcontained.py;
+#              python -m pip install reportlab==4.3.0
+#              no python-pptx, no LibreOffice, no system font, no network
 $ python selfcontained.py out
-SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)
+SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)
 # exit=0
-# text_ops: 124 Tj / 282 Tf operators across the content streams of the three PDFs.
-# every Tj is preceded by a Tf, and each page shows at least 3 text strings,
-# so the text layer is real and not blank.
-# pages: seat-cards-30.pdf 30 (200 x 100 mm), agenda-a5-10.pdf 1 (A5), signage-a4.pdf 3 (A4)
+
+# outputs (page count, MediaBox size in mm, bytes, sha256)
+seat-cards-30.pdf     30 pages  200.0 x 100.0 mm   26,608 B  48a7b43a7fbc92d6f632c81b4e0f41fbbeb00c6b1d7da6f060ad091fecda760d
+badges-30.pdf         30 pages   90.0 x 120.0 mm   29,306 B  ec6547785fb1bfbdcb58f8b6d273e22e78210db6b8bcac8bf5f6acf2a7d7b327
+agenda-a5.pdf          2 pages  148.0 x 210.0 mm    6,772 B  bce211abe0cbbcb54eb7b2ba8522443cdbd51b425f9d4ac2439865ec0eb3fc22
+agenda-strip.pdf       2 pages  100.0 x 210.0 mm    6,772 B  c54d5bc282e94600fff1ac4510657745d5c28b01b5743d3359ac7ab6a2539012
+deck-nine-layouts.pdf  9 pages  338.7 x 190.5 mm   10,418 B  2782551593474f448aa9872bb89889c9bf8e04f296c32c2990b0accd9a056b6a
+signage-a4.pdf         4 pages  210.0 x 297.0 mm    5,711 B  f501d2649888047c0cf50a4fc54c8370629dcc0dfe0feba05de07161c39731d9
+
+# assertions inside the script
+# - page counts exactly [30, 30, 2, 2, 9, 4]
+# - every name 2 <= visible_len <= 6 (2-char, 6-hanzi and 6-visible-with-interpunct cases included)
+# - each content stream draws >= 3 text strings and every Tj/TJ has a preceding Tf
+#   (pageCompression=0, so the operators are readable without decompression)
+# - role labels: 嘉宾 GUEST / 会员 MEMBER / 工作人员 STAFF / 媒体 PRESS
+# - deck page order: cover, agenda, section, text, image, data, guest, qa, end;
+#   every page paints #1F2A44 + #E8DCC8 + #E4572E

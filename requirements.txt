@@ -4,7 +4,7 @@
 # pure-Python wheels. Pillow is not used (the evidence sheets are composed by
 # PyMuPDF, which is optional and evidence-only).
 python-pptx>=1.0
-reportlab>=4.0
+reportlab==4.3.0
 
 # optional, evidence only: PyMuPDF turns the PDFs this repo just wrote into PNG
 # proof sheets. Nothing in the generation chain imports it; `build_all.py

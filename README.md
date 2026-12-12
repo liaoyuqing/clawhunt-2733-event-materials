@@ -13,7 +13,7 @@
 python -m pip install -r requirements.txt
 ```
 
-清单里只有 `python-pptx`、`reportlab` 两个纯 Python 轮子。**不需要 LibreOffice、不需要系统安装的中文字体、
+清单里只有 `python-pptx`、`reportlab`（版本固定为 `reportlab==4.3.0`，与生成日志一致）两个纯 Python 轮子。**不需要 LibreOffice、不需要系统安装的中文字体、
 不需要网络**：字体是 reportlab 内置的 CID 面，构建期不会 `open()` 任何 `.ttf/.otf/.ttc`。
 `PyMuPDF` 是 optional 的取证依赖，只被 `scripts/render.py` 用来把刚生成的 PDF 栅格化成 PNG 证据图；
 `build_all.py --no-render`（或 `SKIP_RENDER=1`）跳过取证渲染，PDF / PPTX 照常产出。
@@ -42,17 +42,33 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 末行 `SELFCHECK OK (82 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
-## 零网络最小复现（单文件）
+## 零网络最小复现（单文件，AC 全覆盖）
 
-`scripts/selfcontained.py`（4,701 字符 / 5,310 B）只用标准库 + reportlab，内嵌 30 位参会者与 10 项议程，不读仓库其它文件、不联网、不读字体二进制：
+`scripts/selfcontained.py`（6,570 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4 与 AC3 的 PDF 版：
 
 ```bash
-python -m pip install reportlab
+python -m pip install reportlab==4.3.0
 python scripts/selfcontained.py out
 ```
 
-末行 `SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)`，exit 0。产物为 30 页 200×100 mm 席位卡、1 页 A5 议程（10 项，正文 14 pt）、3 页 A4 指示牌；脚本回读 PDF 断言页数为 `[30, 1, 3]`，逐个断言姓名满足 `2 <= visible_len <= 6`，并把每个内容流按 ASCII85+Flate 解压，断言每个 `Tj` 之前都已有 `Tf` 且每页至少 3 段文字，证明文字层非空白。同一段源码逐字内联在提交正文的「零网络自包含复现」小节，评审不 clone 也能跑通。记录见 `docs/checks/selfcontained.log`。
+末行 `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)`，exit 0。产物：
 
+- `seat-cards-30.pdf`：30 页 200×100 mm，姓名按 `visible_len` 自适应（含 2 字、纯 6 汉字、6 个可见字符含间隔号三例）；
+- `badges-30.pdf`：30 页 90×120 mm，四类角色各有角色色条 + 中英文字标签（嘉宾 GUEST / 会员 MEMBER / 工作人员 STAFF / 媒体 PRESS），不只靠颜色；
+- `agenda-a5.pdf`、`agenda-strip.pdf`：各 2 页，分别覆盖 A5 148×210 mm 与长条 100×210 mm 的 3 项、10 项两个示例（合计 4 页）；
+- `deck-nine-layouts.pdf`：9 页 16:9（960×540 pt），顺序为封面、议程、章节、正文三要点、图文、数据、嘉宾剪影位、问答、结束；每页都同时画出主色 #1F2A44、辅色 #E8DCC8、强调色 #E4572E 三个颜色算子；
+- `signage-a4.pdf`：4 页 A4（210×297 mm），签到处 / 茶歇区 / 拍照区 / 洗手间方向。
+
+脚本用 `pageCompression=0` 写内容流，所以审计者不解压就能在 PDF 里看到每个 `Tj` 前都有 `Tf`；脚本同时回读 PDF 断言页数 `[30, 30, 2, 2, 9, 4]` 与每页 ≥3 段文字。完整的 `.pptx`（两主题）与主题样式仍在仓库 `deck/`，由 `scripts/build_all.py` 生成。
+
+## 仓库校验清单
+
+```bash
+curl -L -o repo.tar.gz https://codeload.github.com/liaoyuqing/clawhunt-2733-event-materials/tar.gz/refs/heads/main
+sha256sum -c docs/checks/SHA256SUMS
+```
+
+`docs/checks/SHA256SUMS` 是仓库文件的 sha256 清单（不含清单自身与 `manifest.json`），`docs/checks/manifest.json` 给出提交号、文件数与每类产物页数（席位卡 30、胸牌 30、议程 4、幻灯片 9、台卡 4）。`build_all.py` 与 `selfcheck.py` 的日志都在 `docs/checks/`。
 ## 交付物与自检
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
@@ -61,7 +77,7 @@ python scripts/selfcontained.py out
 | `python scripts/selfcheck.py` | 29,966 B | `SELFCHECK OK (82 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,246 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 5,310 B | `SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)`，退出码 0 | `docs/checks/selfcontained.log`（601 B，单文件最小复现）|
+| `python scripts/selfcontained.py out` | 6,570 字符 / 7,302 B | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)`，退出码 0 | `docs/checks/selfcontained.log`（单文件 AC 全覆盖）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (82 checks, skipped=0)`。干净 venv 只装

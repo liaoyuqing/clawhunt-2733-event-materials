@@ -1,0 +1,26 @@
+{
+  "repo": "clawhunt-2733-event-materials",
+  "branch": "main",
+  "commit": "",
+  "files": 97,
+  "pages": {
+    "seat_cards": 30,
+    "badges": 30,
+    "agenda": 4,
+    "deck": 9,
+    "signage": 4
+  },
+  "artifacts": {
+    "seat-cards-30.pdf": 30,
+    "badges-30.pdf": 30,
+    "agenda-a5.pdf": 2,
+    "agenda-strip.pdf": 2,
+    "deck-nine-layouts.pdf": 9,
+    "signage-a4.pdf": 4
+  },
+  "selfcontained": {
+    "script": "scripts/selfcontained.py",
+    "chars": 6570,
+    "last_line": "SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)"
+  }
+}
