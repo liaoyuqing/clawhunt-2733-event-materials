@@ -42,25 +42,18 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 末行 `SELFCHECK OK (83 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
-## 零网络最小复现（单文件，AC 全覆盖）
+## 零网络最小复现（单文件，双主题，AC 全覆盖）
 
-`scripts/selfcontained.py`（8,874 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4、AC3 的 PDF 版，以及 9 页最小 OOXML `.pptx`：
+`scripts/selfcontained.py`（8,729 字符 / 9,426 B）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；30 位虚构参会者与 10 项议程内嵌。一次生成 `out/default/` 与 `out/alt/` 两套：
 
 ```bash
 python -m pip install "reportlab>=4.0,<6"
 python scripts/selfcontained.py out
 ```
 
-末行 `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)`，exit 0。产物：
+末行 `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)`，exit 0。每套含 `seat-cards-30.pdf`（30 页 600×100 mm 三面）、`badges-30.pdf`（30 页 90×120 mm，四类色条+中英文字标签）、`agenda-a5.pdf`/`agenda-strip.pdf`（各 2 页，3 与 10 项）、`deck-nine-layouts.pdf`（9 页 16:9）、`deck-nine-layouts.pptx`（9 页最小 OOXML，`sldSz 12192000×6858000`）、`signage-a4.pdf`（4 页 A4）。
 
-- `seat-cards-30.pdf`：30 页 600×100 mm（三块 200×100 mm 面板，折线 x=200/400），姓名按 `visible_len` 自适应（含 2 字、纯 6 汉字、6 个可见字符含间隔号三例）；
-- `badges-30.pdf`：30 页 90×120 mm，四类角色各有角色色条 + 中英文字标签（嘉宾 GUEST / 会员 MEMBER / 工作人员 STAFF / 媒体 PRESS），不只靠颜色；
-- `agenda-a5.pdf`、`agenda-strip.pdf`：各 2 页，分别覆盖 A5 148×210 mm 与长条 100×210 mm 的 3 项、10 项两个示例（合计 4 页）；
-- `deck-nine-layouts.pdf`：9 页 16:9（960×540 pt），顺序为封面、议程、章节、正文三要点、图文、数据、嘉宾剪影位、问答、结束；每页都同时画出主色 #1F2A44、辅色 #E8DCC8、强调色 #E4572E 三个颜色算子；
-- `signage-a4.pdf`：4 页 A4（210×297 mm），签到处 / 茶歇区 / 拍照区 / 洗手间方向；
-- `deck-nine-layouts.pptx`：9 页 16:9 最小 OOXML（`sldSz cx=12192000 cy=6858000`），纯标准库 `zipfile` 手写；无母版/版式定义，可编辑母版与主题样式以仓库 `deck/*.pptx` 为准。
-
-脚本用 `pageCompression=0` 写内容流，所以审计者不解压就能在 PDF 里看到 `Tj`/`Tf`；`to()` 以 `/MediaBox` 计页数，断言全文 `BT`、`Tf` 存在且 `Tj` 总数不少于 3×页数；`agenda()` 逐页记录实际绘制条目，断言 A5 与长条第 1 页 3 项、第 2 页 10 项，且每页 `Tj` 数分别为 7 与 21。脚本回读 PDF 断言页数 `[30, 30, 2, 2, 9, 4]`。完整的 `.pptx`（两主题）与主题样式仍在仓库 `deck/`，由 `scripts/build_all.py` 生成。
+主题 `default` 为 `#1F2A44/#E8DCC8/#E4572E`，`alt` 为 `#20324F/#D9C7A8/#C2452C`。脚本在 `q()`/`b()` 里按页记录 `(page, colour, text)`，收尾断言每页 ≥3 段文字、9 个版式逐页含本主题三色；再比较两主题同一版式的颜色集合，输出 `synced=9`。30 位姓名另按自适应字号与 34/28 pt 三档逐人用 `stringWidth` 校验 172 mm 面板宽，输出 `fits=30`。CID 注册失败时 fail-closed：打印 `[fail] reportlab CID font STSong-Light unavailable; install reportlab>=4.0 (ships CID data)` 并 `sys.exit(2)`，不做 Helvetica/ASCII 降级。证据见 `docs/checks/themes.log`（1,523 B）与 `docs/evidence/ac3-selfcontained-{default,alt}.png`。
 
 ## 仓库校验清单
 
@@ -78,7 +71,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 30,169 B | `SELFCHECK OK (83 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,318 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 8,874 字符 / 9,572 B（含末尾换行） | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,704 B，单文件 AC 全覆盖 + 最小 PPTX）|
+| `python scripts/selfcontained.py out` | 8,729 字符 / 9,426 B | `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,205 B，双主题 + 最小 PPTX）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (83 checks, skipped=0)`。干净 venv 只装
@@ -105,7 +98,7 @@ MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×21
 
 AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,774，551,457 B）、
 `ac3-deck-nine-layouts-alt.png`（4,497×2,774，548,575 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，997,696 B，
-同一版式左右成对，左默认右换色），逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
+同一版式左右成对，左默认右换色）；本轮单文件脚本另出 `ac3-selfcontained-default.png` 与 `-alt.png`（1467×825，22,003 / 22,010 B），对应 `docs/checks/themes.log`（1,523 B）。逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
 均由 `deck/*.pdf` 直接渲染。AC4 除 3 项 / 10 项两份外，还给出参数化全区间 `cards/agenda/agenda-range-a5.pdf` 与
 `agenda-range-strip.pdf`（各 8 页，依次 3、4、5、6、7、8、9、10 项）以及证据图 `ac4-agenda-range-3-to-10.png`（2,684×2,028，559,669 B）。
 议程字号随项数按整数磅值分档（A5 22/20/18/17/16/15/14/14 pt，长条 20/18/17/16/15/14/14/14 pt），
