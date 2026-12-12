@@ -1,7 +1,7 @@
 {
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
-  "commit": "",
+  "commit": "7f20ce6795207091e9ea728251c431496aeeef74",
   "files": 97,
   "pages": {
     "seat_cards": 30,
@@ -22,5 +22,6 @@
     "script": "scripts/selfcontained.py",
     "chars": 6570,
     "last_line": "SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)"
-  }
+  },
+  "commit_note": "artifacts published in this commit; this manifest file itself is updated in the next commit"
 }
