@@ -12,8 +12,8 @@ Python 3.9+ 与 `requirements.txt` 中的四个库即可。**不需要系统安�
 Noto Sans SC 的两档字重随仓库分发在 `assets/fonts/`（各 7.3 MB，GBK 字符集，
 OFL 1.1，许可原文见 `assets/fonts/OFL.txt`），脚本按下面的顺序确定性地取字：
 
-1. `assets/fonts/NotoSansSC-Regular.ttf` 与 `NotoSansSC-Bold.ttf`（仓库自带，首选）；
-2. 环境变量 `FONT_DIR` 指向的目录（部署时替换字体用）；
+1. 环境变量 `FONT_DIR` 指向的目录（部署时想换字体的显式覆盖，未设置则跳过）；
+2. `assets/fonts/NotoSansSC-Regular.ttf` 与 `NotoSansSC-Bold.ttf`（仓库自带，默认就走这一级）；
 3. 系统字体目录（Windows / Linux / macOS 常见路径，含 `Source Han Sans` 等替代）；
 4. 以上都没有时退回 reportlab 内置 `STSong-Light`，只打印一行 `[warn]` 而不中断构建。
 
