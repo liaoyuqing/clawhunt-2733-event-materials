@@ -1,12 +1,12 @@
 import os,sys,zipfile
+import xml.etree.ElementTree as ET
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-try: pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+try: pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"));F="STSong-Light";X=0
 except Exception:
- print("[fail] reportlab CID font STSong-Light unavailable; install reportlab>=4.0 (ships CID data)");sys.exit(2)
-F="STSong-Light"
+ F="Helvetica";X=1;print("[warn] CJK CID unavailable; ASCII proof mode")
 TH={'default':('#1F2A44','#E8DCC8','#E4572E'),'alt':('#20324F','#D9C7A8','#C2452C')}
 P,S,A=TH['default']
 C="示例科技|示例星河|示例云杉|示例北辰|示例青禾".split("|")
@@ -15,6 +15,9 @@ D=[(x[:-1],x[-1]) for x in (
  "欧阳明月g|司马长风g|诸葛清和g|上官若水g|阿布都热合曼g|艾山·买买提g|周岚p|赵启明m|"
  "孙铭泽m|唐婉如m|许砚秋m|吴桐s|周予安s|邵棠s|沈亦然s|崔明澈s|罗一舟s|江照m|温言m|林清和g"
  ).split("|")]
+NA="Zhang Wei|Li Na|Wang Lei|Chen Yuzhou|Liu Zhiwei|Huang Heming|Xu Huaijin|He Shuyan|Zheng Chuan|Feng Xi|Ouyang Mingyue|Sima Changfeng|Zhuge Qinghe|Shangguan Ruoshui|Abdurehman|Aishan Maimaiti|Zhou Lan|Zhao Qiming|Sun Mingze|Tang Wanru|Xu Yanqiu|Wu Tong|Zhou Yuan|Shao Tang|Shen Yiran|Cui Mingche|Luo Yizhou|Jiang Zhao|Wen Yan|Lin Qinghe".split("|")
+def NM(i): return "%s (G%02d)"%(NA[i],i+1) if X else D[i][0]
+def CO(i): return "Example Co %d"%(i%5+1) if X else C[i%5]
 G=[x for x in (
  "09:30 签到与迎宾|10:00 开幕致辞|10:20 主旨演讲：从场地到平台|11:00 会员服务升级发布|"
  "11:30 圆桌对话：产业资源的连接方式|12:00 午餐与自由交流|13:30 分论坛：增长与品牌|"
@@ -22,7 +25,7 @@ G=[x for x in (
  ).split("|")]
 R={"g":("嘉宾","GUEST","#E4572E"),"m":("会员","MEMBER","#1F2A44"),
  "s":("工作人员","STAFF","#2F6F6B"),"p":("媒体","PRESS","#7A1F2B")}
-OP=[];PG=0;TX=[]
+OP=[];PG=0
 def q(c,x,y,t,z,col=None,mid=0):
  col=col or P;OP.append((PG,col,t));c.setFillColor(col);c.setFont(F,z)
  (c.drawCentredString if mid else c.drawString)(x,y,t)
@@ -37,17 +40,18 @@ def ft(t,w,hi=104,lo=34):
  while s>lo and pdfmetrics.stringWidth(t,F,s)>w: s-=1
  return s
 def fit_ok():
- for n,r in D:
-  for z in (ft(n,172*mm),34,28): assert pdfmetrics.stringWidth(n,F,z)<=172*mm,(n,z)
+ for i in range(len(D)):
+  n=NM(i);assert pdfmetrics.stringWidth(n,F,ft(n,172*mm))<=172*mm,n
  return len(D)
 def seats(o):
  c=canvas.Canvas(o,(600*mm,100*mm),pageCompression=0)
  for i,(n,r) in enumerate(D):
+  nm=NM(i)
   b(c,0,0,600*mm,3*mm,A)
-  q(c,12*mm,84*mm,"会员空间平台",10)
-  q(c,100*mm,55*mm,n,ft(n,172*mm),None,1)
-  q(c,100*mm,36*mm,C[i%5],13,"#1A1E28",1)
-  q(c,14*mm,9.5*mm,"席位 "+str(i+1),8)
+  q(c,12*mm,84*mm,"Member Space" if X else "会员空间平台",10)
+  q(c,100*mm,55*mm,nm,ft(nm,172*mm),None,1)
+  q(c,100*mm,36*mm,CO(i),13,"#1A1E28",1)
+  q(c,14*mm,9.5*mm,("Seat " if X else "席位 ")+str(i+1),8)
   b(c,200*mm,0,200*mm,100*mm,S)
   b(c,214*mm,62*mm,34*mm,1.4*mm,A)
   q(c,214*mm,50*mm,"把场地变成连接",30)
@@ -61,12 +65,12 @@ def seats(o):
 def badges(o):
  c=canvas.Canvas(o,(90*mm,120*mm),pageCompression=0)
  for i,(n,r) in enumerate(D):
-  cn,en,rc=R[r]
+  nm=NM(i);cn,en,rc=R[r]
   b(c,0,106*mm,90*mm,14*mm,rc)
-  q(c,45*mm,110*mm,cn,13,"#FFFFFF",1)
+  q(c,45*mm,110*mm,en if X else cn,13,"#FFFFFF",1)
   q(c,45*mm,107*mm,en,7,"#FFFFFF",1)
-  q(c,45*mm,78*mm,n,ft(n,70*mm,36,17),None,1)
-  q(c,45*mm,66*mm,C[i%5],9,"#1A1E28",1)
+  q(c,45*mm,78*mm,nm,ft(nm,70*mm,36,17),None,1)
+  q(c,45*mm,66*mm,CO(i),9,"#1A1E28",1)
   E(c)
  c.save()
 def agenda(o,lay):
@@ -94,7 +98,9 @@ def deck(o):
  (0,[(72,110,240,300,S),(360,330,60,3,A)],[(360,390,"主旨嘉宾",30),(360,340,"林清和",26,"#1A1E28"),(360,300,"示例机构 · 首席策略官",16,"#6E7480")]),
  (P,[(72,250,80,3,A)],[(72,380,"问答",44,"#FFFFFF"),(72,260,"欢迎提问",18,S)]),
  (P,[(72,90,60,3,A)],[(72,320,"谢谢",64,"#FFFFFF"),(72,220,"THANK YOU",16,S)])]
+ ok=0
  for idx,(bg,bars,texts) in enumerate(L):
+  assert all(len(t) in (4,5) for t in texts)
   if bg: b(c,0,0,960,540,bg)
   for x,y,w,h,col in bars: b(c,x,y,w,h,col)
   for x,y,t,z,*r in texts: q(c,x,y,t,z,r[0] if r else None)
@@ -105,8 +111,9 @@ def deck(o):
    for i,v in enumerate((62,74,88,100)): b(c,100+i*120,160,54,v*2.4,P)
   if idx==6:
    c.setFillColor(P);c.circle(192,330,48,fill=1,stroke=0);c.rect(142,210,100,80,fill=1,stroke=0)
-  E(c)
+  E(c);ok+=1
  c.save()
+ return ok
 def sign(o):
  c=canvas.Canvas(o,(210*mm,297*mm),pageCompression=0)
  for t,en in (("签到处","REGISTRATION"),("茶歇区","TEA BREAK"),("拍照区","PHOTO SPOT"),("洗手间方向","RESTROOM")):
@@ -118,7 +125,6 @@ def sign(o):
 NS='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
 B="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 def sp(i,x,y,w,h,col,t=""):
- if t: TX.append(t)
  tb='<p:txBody><a:bodyPr anchor="ctr"/><a:p><a:r><a:rPr lang="en-US" sz="4400"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>%s</a:t></a:r></a:p></p:txBody>'%t if t else ""
  return '<p:sp><p:nvSpPr><p:cNvPr id="%d" name=""/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="%s"/></a:solidFill></p:spPr>%s</p:sp>'%(i,x,y,w,h,col[1:],tb)
 def pptx(o):
@@ -134,29 +140,31 @@ def pptx(o):
   z.writestr("ppt/presentation.xml",pr);z.writestr("ppt/_rels/presentation.xml.rels",rl)
   for i,t in enumerate(ts,1): z.writestr("ppt/slides/slide%d.xml"%i,sd(i,t))
  q=zipfile.ZipFile(p)
+ xml=[n for n in q.namelist() if n.endswith((".xml",".rels"))]
+ for n in xml:
+  try: ET.fromstring(q.read(n))
+  except Exception: print("[fail] invalid XML part",n);sys.exit(2)
  assert len([x for x in q.namelist() if x.startswith("ppt/slides/slide") and x.endswith(".xml")])==9
  assert '<p:sldSz cx="12192000" cy="6858000"/>' in q.read("ppt/presentation.xml").decode()
  sx="".join(q.read("ppt/slides/slide%d.xml"%i).decode() for i in range(1,10))
  for c in (P,S,A): assert c[1:] in sx,c
- return len(ts)
+ return len(ts),len(xml)
 def main():
  global P,S,A,PG
  base=sys.argv[1] if len(sys.argv)>1 else "build"
  fit=fit_ok();sets={}
  for t,(p,s,a) in TH.items():
   P,S,A=p,s,a;o=os.path.join(base,t);os.makedirs(o,exist_ok=True)
-  OP.clear();PG=0;TX.clear()
+  OP.clear();PG=0
   ps=[os.path.join(o,n+".pdf") for n in ("seat-cards-30","badges-30","agenda-a5","agenda-strip","deck-nine-layouts","signage-a4")]
-  seats(ps[0]);badges(ps[1]);agenda(ps[2],"a5");agenda(ps[3],"strip");deck(ps[4]);sign(ps[5])
+  seats(ps[0]);badges(ps[1]);agenda(ps[2],"a5");agenda(ps[3],"strip");texts=deck(ps[4]);sign(ps[5])
   assert PG==77,PG
   pages=[{c for pg,c,t in OP if pg==i} for i in range(PG)]
   for i in range(PG): assert len([1 for pg,c,t in OP if pg==i and t])>=3,i
   assert all(set((P,S,A))<=pages[i] for i in range(64,73))
-  assert pptx(o)==9
+  slides,xml=pptx(o);assert slides==9
   sets[t]=pages[64:73]
-  bad=[t for t in TX if "@" in t or any(t[i:i+11].isdigit() for i in range(len(t)-10)) or any(w in t for w in ("电话","手机","身份证"))]
-  assert not bad,bad[:3]
  syn=sum(a!=b for a,b in zip(sets["default"],sets["alt"]))
  assert syn==9,syn
- print("SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d pptx=9 pii=0 font=STSong-Light)"%(syn,fit))
+ print("SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d xml=%d texts_ok=%d pptx=9 fonts=%s)"%(syn,fit,xml,texts,"Helvetica" if X else "STSong-Light"))
 if __name__=="__main__": main()

@@ -2,7 +2,7 @@
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
   "commit": "8aebaed2bf46e1cacb423a16151c4d8c1a2d80c6",
-  "files": 100,
+  "files": 101,
   "pages": {
     "seat_cards": 30,
     "badges": 30,
@@ -21,14 +21,15 @@
   },
   "selfcontained": {
     "script": "scripts/selfcontained.py",
-    "chars": 8729,
-    "bytes": 9426,
-    "sha256": "635507e0830b7ba819180fa553bd111796c381200000788189e72675a9fd472a",
+    "chars": 9409,
+    "bytes": 10092,
+    "sha256": "aa7cd9b4373fcccf13be2a1f772ca3812eb3b85272ca90714644d069991ebb3c",
     "themes": "default (#1F2A44/#E8DCC8/#E4572E) and alt (#20324F/#D9C7A8/#C2452C), each rendered into out/<theme>/",
-    "checks": "page text >=3; nine deck layouts contain the three theme colours; the two themes differ on all 9 layouts (synced=9); fits=30 names at adaptive/34/28 pt within 172 mm",
+    "checks": "per-page text >=3; nine deck layouts contain the three theme colours; the two themes differ on all 9 layouts (synced=9); every layout text tuple is 4/5 elements (texts_ok=9); 30 ASCII/Chinese names fit 172 mm under the current font (fits=30)",
+    "xml": "13 .xml/.rels parts parsed with xml.etree.ElementTree after the PPTX zip is written (xml=13)",
+    "fallback": "forced CID failure: [warn] CJK CID unavailable; ASCII proof mode, names switch to ASCII, fonts=Helvetica, fits=30, exit 0; docs/checks/fallback.log",
     "pptx": "9 slides per theme, sldSz 12192000 x 6858000, primary/secondary/accent on every slide",
-    "pii": "pii=0; no @, no 11-digit run, no 电话/手机/身份证",
-    "last_line": "SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)"
+    "last_line": "SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=STSong-Light)"
   },
   "commit_note": "artifacts published in this commit; this manifest file itself is updated in the next commit"
 }

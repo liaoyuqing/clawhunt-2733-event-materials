@@ -24,9 +24,10 @@ SELFCHECK OK (83 checks, skipped=1) # exit=0, selfcheck.log = 6,345 B
 $ python -c "from reportlab.pdfbase.cidfonts import UnicodeCIDFont; UnicodeCIDFont('STSong-Light'); print('CID OK')"
 CID OK
 $ python scripts/selfcontained.py out
-SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)
+SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=STSong-Light)
 # exit=0; out/default and out/alt each hold six PDFs (30/30/2/2/9/4 pages) plus deck-nine-layouts.pptx (9 slides, 16:9).
 # Tested in C:/dsh-tmp/venv-2733-r17: Python 3.11.9 + reportlab 5.1.3, no python-pptx, no fitz.
-# Theme default = #1F2A44/#E8DCC8/#E4572E; alt = #20324F/#D9C7A8/#C2452C; synced=9 layouts; fits=30 names.
-# Forced CID failure path: [fail] reportlab CID font STSong-Light unavailable; install reportlab>=4.0 (ships CID data)
-#   exit code 2, no ASCII fallback.
+# XML: 13 .xml/.rels parts parsed by ElementTree; layout text tuples: 9; adaptive name fit: 30.
+# Theme default = #1F2A44/#E8DCC8/#E4572E; alt = #20324F/#D9C7A8/#C2452C; synced=9 layouts.
+# Forced CID failure: docs/checks/fallback.log -> [warn] CJK CID unavailable; ASCII proof mode,
+#   names switch to ASCII, fonts=Helvetica, fits=30, exit 0; Chinese layout is the repo PDF/PNG.

@@ -1,0 +1,12 @@
+# forced CID failure drill: the generator must still run and keep names inside the panel
+# simulation: replace reportlab.pdfbase.cidfonts.UnicodeCIDFont with a class that raises,
+# then run scripts/selfcontained.py through runpy with an output directory argument.
+$ python C:/dsh-tmp/2733-r21-force-fallback.py
+[warn] CJK CID unavailable; ASCII proof mode
+SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=Helvetica)
+# exit=0
+
+# same six PDFs and one PPTX per theme, same page counts (30/30/2/2/9/4)
+# seat names become ASCII and keep the attendee index, e.g. "Zhang Wei (G01)", "Lin Qinghe (G30)"
+# fits=30 is evaluated with F=Helvetica against 172 mm; no name overflows
+# Chinese copy falls back to the reader's CJK font in the CID build; layout proof is the repo PDF/PNG
