@@ -71,7 +71,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 30,169 B | `SELFCHECK OK (83 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,318 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 8,729 字符 / 9,426 B | `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,205 B，双主题 + 最小 PPTX）|
+| `python scripts/selfcontained.py out` | 8,729 字符 / 9,426 B | `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 pptx=9 pii=0 font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,206 B，双主题 + 最小 PPTX）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (83 checks, skipped=0)`。干净 venv 只装

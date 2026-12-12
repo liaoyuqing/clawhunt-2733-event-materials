@@ -2,7 +2,7 @@
 # excludes this file and docs/checks/manifest.json; 98 of the 100 tracked files
 # regenerate: sha256sum each path in the working tree (this file and manifest.json excluded)
 852ec24175f2403add6148995cacc4412088b27032b8bedad21544b9729c7567  .gitignore
-e7ceed70bfb152df5a78289d71e7bb533e63213d8f0e5438be616c839d659f84  README.md
+7907a0d379ef6a87e253fa1840e2c5e673a1baa964f2059057e626f409cf4863  README.md
 32c60c9314a264ee80c63d704c6c65f0a586877fe60b277b912a607fb3030a2f  cards/agenda/agenda-a5-10-items.pdf
 4e44de1f91be167c213e5ba564409796614c96c267febec46d36806cc6b1d6bc  cards/agenda/agenda-a5-3-items.pdf
 db28952b9b698f30f6c05e1230730813489cc2d59bf7fa2273807920694dc6b3  cards/agenda/agenda-range-a5.pdf
