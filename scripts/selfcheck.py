@@ -3,8 +3,9 @@
 Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
 that the two deck themes really do recolour every layout, and that the build chain
 uses reportlab's built-in CID face without opening a font file. The seat-card tent
-is checked against the geometry spec in scripts/batch.py (two 200 x 100 mm faces,
-one fold, 3 mm bleed on all four edges), not against hand-written numbers.
+is checked against the geometry spec in scripts/batch.py (three 200 x 100 mm panels
+on one 600 x 100 mm strip, folds at x=200/400, 3 mm bleed all round), not against
+hand-written numbers.
 
 The built-in CID face has no ToUnicode map, so PDF text cannot be read back. Text
 coverage is therefore asserted on the drawing operations: a thin wrapper around
@@ -324,32 +325,35 @@ def main():
     # ---- seat cards
     sizes_s = pdf_pages(work / "seat-cards-30-bleed.pdf")
     check("seat cards: 30 pages", len(sizes_s) == 30, "%d pages" % len(sizes_s))
-    check("seat cards: 206 x 206 mm with bleed",
-          all(near(w, 206) and near(h, 206) for w, h in sizes_s), "%s mm" % (sizes_s[0],))
+    check("seat cards: 606 x 106 mm with bleed",
+          all(near(w, 606) and near(h, 106) for w, h in sizes_s), "%s mm" % (sizes_s[0],))
     missing = [r["name"] for r in rows if flat(r["name"]) not in seat_tap.flat]
     check("every attendee name printed on its card", not missing,
           "%d names checked, TEXT LAYER=ops (builtin CID)" % len(rows))
     sizes_st = pdf_pages(work / "seat-cards-30.pdf")
-    check("seat cards (no bleed): 200 x 200 mm",
-          all(near(w, 200) and near(h, 200) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
+    check("seat cards (no bleed): 600 x 100 mm",
+          all(near(w, 600) and near(h, 100) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
 
     face_w, face_h = batch_pkg.SEAT_FACE_MM
     flat_w, flat_h = batch_pkg.SEAT_FLAT_MM
     bleed_w, bleed_h = batch_pkg.SEAT_BLEED_PAGE_MM
-    check("seat card is two 200 x 100 mm faces folded once (flat 200 x 200 mm)",
-          batch_pkg.SEAT_PANELS == 2 and (face_w, face_h) == (200.0, 100.0)
-          and (flat_w, flat_h) == (200.0, 200.0),
+    check("seat card is three 200 x 100 mm panels on one 600 x 100 mm strip",
+          batch_pkg.SEAT_PANELS == 3 and (face_w, face_h) == (200.0, 100.0)
+          and (flat_w, flat_h) == (600.0, 100.0),
           "%d panels x %.0f x %.0f mm -> %.0f x %.0f mm" % (
               batch_pkg.SEAT_PANELS, face_w, face_h, flat_w, flat_h))
-    check("seat card bleed adds 3 mm on all four edges (206 x 206 mm)",
+    check("seat card fold lines sit at x = 200 mm and x = 400 mm",
+          tuple(batch_pkg.SEAT_FOLD_MM) == (200.0, 400.0),
+          "folds %s mm" % (list(batch_pkg.SEAT_FOLD_MM),))
+    check("seat card bleed adds 3 mm on all four edges (606 x 106 mm)",
           (bleed_w, bleed_h) == (flat_w + 2 * batch_pkg.SEAT_BLEED_MM,
                                  flat_h + 2 * batch_pkg.SEAT_BLEED_MM)
-          and (bleed_w, bleed_h) == (206.0, 206.0),
-          "%.0f x %.0f mm, not a three-panel 600 x 200 mm strip" % (bleed_w, bleed_h))
+          and (bleed_w, bleed_h) == (606.0, 106.0),
+          "%.0f x %.0f mm trim + 3 mm on every edge" % (bleed_w, bleed_h))
     mb_w, mb_h = pdf_page_boxes(work / "seat-cards-30-bleed.pdf")[0]
     want_pt = bleed_w / MM
-    check("bleed MediaBox measures 206 x 206 mm in points",
-          abs(mb_w - want_pt) < 0.05 and abs(mb_h - want_pt) < 0.05,
+    check("bleed MediaBox measures 606 x 106 mm in points",
+          abs(mb_w - want_pt) < 0.05 and abs(mb_h - 106 / MM) < 0.05,
           "%.2f x %.2f pt (%.0f mm = %.2f pt)" % (mb_w, mb_h, bleed_w, want_pt))
 
     # ---- badges

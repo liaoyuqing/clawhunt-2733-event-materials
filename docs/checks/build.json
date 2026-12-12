@@ -1,23 +1,27 @@
 {
-  "built": "2026-12-12T18:46:14",
+  "built": "2026-12-12T19:34:51",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
     "path": "cards/venue/seat-cards-30-bleed.pdf",
     "pages": 30,
     "trim_mm": [
-      200.0,
-      200.0
+      600.0,
+      100.0
     ],
     "bleed_mm": 3.0,
-    "panels": 2,
+    "panels": 3,
     "face_mm": [
       200.0,
       100.0
     ],
+    "fold_mm": [
+      200.0,
+      400.0
+    ],
     "bleed_page_mm": [
-      206.0,
-      206.0
+      606.0,
+      106.0
     ]
   },
   "badges": {

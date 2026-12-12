@@ -1,7 +1,7 @@
 {
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
-  "commit": "48d2dacdf67c917f3bade82fcccab3999a0e2397",
+  "commit": "PENDING_COMMIT",
   "files": 97,
   "pages": {
     "seat_cards": 30,
@@ -16,14 +16,19 @@
     "agenda-a5.pdf": 2,
     "agenda-strip.pdf": 2,
     "deck-nine-layouts.pdf": 9,
+    "deck-nine-layouts.pptx": 9,
     "signage-a4.pdf": 4
   },
   "selfcontained": {
     "script": "scripts/selfcontained.py",
-    "chars": 6586,
+    "chars": 8873,
+    "bytes": 9571,
+    "sha256": "ee759d0bb9c020d6a5a4a39bf7733d3bdfdf6654258e7ec1932eb538ea793afa",
     "text_ops": "bytes.find linear scan, no re; first text event Tf; >=3 Tj per page; returns page count",
     "agenda": "page 1 = 3 items / 7 Tj, page 2 = 10 items / 21 Tj, for both A5 and 100x210 strip",
-    "last_line": "SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)"
+    "pptx": "9 slides, sldSz 12192000 x 6858000, primary/secondary/accent on every slide",
+    "pii": "pii=0; no @, no 11-digit run, no 电话/手机/身份证",
+    "last_line": "SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)"
   },
   "commit_note": "artifacts published in this commit; this manifest file itself is updated in the next commit"
 }

@@ -1,9 +1,9 @@
-build_all start 2026-12-12T18:46:14
+build_all start 2026-12-12T19:34:51
 data: data/attendees.csv
 theme: default
 font: builtin CID STSong-Light (no font file opened)
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 visible characters
-seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+seat cards: 30 pages, trim [600.0, 100.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
   fit: 张伟 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
   fit: 李娜 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True

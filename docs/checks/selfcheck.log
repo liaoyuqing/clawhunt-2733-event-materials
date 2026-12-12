@@ -12,14 +12,15 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-l035jj5h
+[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-cp3_nui8
 [ok] seat cards: 30 pages  30 pages
-[ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
+[ok] seat cards: 606 x 106 mm with bleed  (606.0, 106.0) mm
 [ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (builtin CID)
-[ok] seat cards (no bleed): 200 x 200 mm  (200.0, 200.0) mm
-[ok] seat card is two 200 x 100 mm faces folded once (flat 200 x 200 mm)  2 panels x 200 x 100 mm -> 200 x 200 mm
-[ok] seat card bleed adds 3 mm on all four edges (206 x 206 mm)  206 x 206 mm, not a three-panel 600 x 200 mm strip
-[ok] bleed MediaBox measures 206 x 206 mm in points  583.94 x 583.94 pt (206 mm = 583.94 pt)
+[ok] seat cards (no bleed): 600 x 100 mm  (600.0, 100.0) mm
+[ok] seat card is three 200 x 100 mm panels on one 600 x 100 mm strip  3 panels x 200 x 100 mm -> 600 x 100 mm
+[ok] seat card fold lines sit at x = 200 mm and x = 400 mm  folds [200.0, 400.0] mm
+[ok] seat card bleed adds 3 mm on all four edges (606 x 106 mm)  606 x 106 mm trim + 3 mm on every edge
+[ok] bleed MediaBox measures 606 x 106 mm in points  1717.80 x 300.47 pt (606 mm = 1717.80 pt)
 [ok] badges: 30 pages  30 pages
 [ok] badges: 96 x 126 mm with bleed  (96.0, 126.0) mm
 [ok] badge label present: 嘉宾 GUEST
@@ -81,4 +82,4 @@
 [ok] metrics-proof.log records the same digest it printed  2171 B
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (82 checks, skipped=0)
+SELFCHECK OK (83 checks, skipped=0)

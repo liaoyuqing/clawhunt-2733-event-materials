@@ -1,72 +1,34 @@
-# Offline proof, 2026-12-12. Two full builds plus one single-file run; all exit 0.
-# A: developer venv with PyMuPDF (evidence PNGs refresh, cover-pixel check runs).
-# B: clean venv outside the checkout, only requirements.txt installed, no PyMuPDF
-#    (review default): every PDF is still emitted; only PNG evidence and the single
-#    cover-pixel assertion are skipped.
-# C: one file, one empty directory, no repository, no network, reportlab only.
+# offline proof, three independent paths
 
-## A. with PyMuPDF (Python 3.11.9, reportlab 4.3.0, python-pptx 1.0.2, PyMuPDF 1.26.5)
+## A. development venv with PyMuPDF (canonical logs in this repository)
+$ python -m pip install -r requirements.txt
 $ python scripts/build_all.py --data data/attendees.csv --theme default
-font: builtin CID STSong-Light (no font file opened)
-attendees: 30 rows, ..., name rule: 2-6 visible characters
-agenda 10 items: A5 [148, 210] mm title 14 pt / strip [100, 210] mm title 14 pt, body 14 pt
-deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-evidence render: PyMuPDF available
-build_all done
-BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log 3,807 B / 61 lines
-
+BUILD OK (61 lines logged)          # exit=0, docs/checks/build.log = 3,807 B
 $ python scripts/selfcheck.py
-selfcheck start
-[ok] tests/test_text_width.py passes (pytest-compatible, runner built in)  TEXT WIDTH OK (7 cases)
-[ok] agenda type is whole points and never below 14 pt  body 14 pt, page titles [25, 30]
-[ok] deck pdf default: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 1F2A44 E4572E E8DCC8
-[ok] deck pdf alt: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 7A1F2B E4572E E8DCC8
-[ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
-
-SELFCHECK OK (82 checks, skipped=0)
-# exit=0, docs/checks/selfcheck.log 6,246 B
-
-## B. clean venv, no PyMuPDF (review default)
-# C:/dsh-tmp/venv-2733-nofitz: python -m venv + pip install -r requirements.txt
-# Python 3.11.9, reportlab 5.1.3, python-pptx 1.0.2; `import fitz` raises ModuleNotFoundError
-$ python scripts/build_all.py --data data/attendees.csv --theme default
-[skip] PyMuPDF not installed; render checks skipped
-[skip] evidence not rendered: ...
-build_all done
-BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log 3,984 B / 61 lines (the [skip] row replaces the
-# single 'evidence render' row, so the row count is identical)
-
-$ python scripts/selfcheck.py
-[skip] cover panel pixel differs between themes  PyMuPDF not installed; crosscheck_deck.py still proves both themes
-SELFCHECK OK (82 checks, skipped=1)
-# exit=0, docs/checks/selfcheck.log 6,273 B; the other 81 assertions all run, including
-# the per-layout three-colour check on both themes and the PPTX/PDF text comparison.
-
-## C. single file, empty directory, no repository, no network
-# source: the 6,586-character script inlined in the solution body;
-#         sha256 c5143dc7c8cb2ceabff2c40ee54568a0c035beabc9d9fed5361a7ac3974b5f35
-# venv: C:/dsh-tmp/venv-2733-r17, only reportlab 5.1.3 (plus its own deps) installed;
-#       no python-pptx, no PyMuPDF, no LibreOffice, no system font
-$ python -m pip install "reportlab>=4.0,<6"
-$ python selfcontained.py out
-SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)
-# exit=0; six PDFs: 30 / 30 / 2 / 2 / 9 / 4 pages
-#   seat-cards-30.pdf     30 pages 200x100 mm
-#   badges-30.pdf         30 pages  90x120 mm  (4 roles: colour bar + 嘉宾 GUEST etc.)
-#   agenda-a5.pdf          2 pages 148x210 mm  (page 1 = 3 items / 7 Tj, page 2 = 10 items / 21 Tj)
-#   agenda-strip.pdf       2 pages 100x210 mm  (same item and Tj assertions)
-#   deck-nine-layouts.pdf  9 pages 960x540 pt   (each page paints #1F2A44/#E8DCC8/#E4572E)
-#   signage-a4.pdf         4 pages 210x297 mm
-# text_ops() uses bytes.find only (no re): linear scan for stream/endstream, first
-# event must be Tf, every text block needs >=3 Tj; it returns the page count and
-# main asserts [30, 30, 2, 2, 9, 4]. Full transcript: docs/checks/selfcontained.log (2,626 B).
-
-## cross-format and offline metric proofs (same commit, either environment)
+SELFCHECK OK (83 checks, skipped=0) # exit=0, docs/checks/selfcheck.log = 6,318 B
 $ python scripts/crosscheck_deck.py
 DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
-# exit=0; every layout must paint primary, secondary and accent or the run fails
 $ python scripts/metrics_proof.py
 METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)
-# exit=0; repeated run prints the identical digest
+
+## B. clean venv without PyMuPDF (optional evidence renderer absent)
+# Python 3.11.9, reportlab 5.1.3, python-pptx 1.0.2
+$ python scripts/build_all.py --data data/attendees.csv --theme default
+[skip] PyMuPDF not installed; render checks skipped
+BUILD OK (61 lines logged)          # exit=0, build.log = 3,984 B
+$ python scripts/selfcheck.py
+SELFCHECK OK (83 checks, skipped=1) # exit=0, selfcheck.log = 6,345 B
+# only the cover-pixel raster check is skipped; all geometry, layouts and colour checks still run.
+
+## C. single file, only stdlib + reportlab (no python-pptx, no fitz, no network)
+$ python -c "from reportlab.pdfbase.cidfonts import UnicodeCIDFont; UnicodeCIDFont('STSong-Light'); print('CID OK')"
+CID OK
+$ python scripts/selfcontained.py out
+SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)
+# exit=0; six PDFs (30/30/2/2/9/4 pages) plus deck-nine-layouts.pptx (9 slides, 16:9).
+# Tested in C:/dsh-tmp/venv-2733-r17: Python 3.11.9 + reportlab 5.1.3, no python-pptx, no fitz.
+# The script sizes seat cards 600 x 100 mm (three 200 x 100 panels, folds at 200/400),
+# writes the PII scan result pii=0, and appends font=STSong-Light to the success line.
+# Forced CID failure path: [warn] CJK CID font unavailable; ASCII fallback
+#   ... pptx=9, pii=0, font=fallback)  exit=0.
+
