@@ -44,7 +44,7 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 
 ## 零网络最小复现（单文件，AC 全覆盖）
 
-`scripts/selfcontained.py`（8,873 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4、AC3 的 PDF 版，以及 9 页最小 OOXML `.pptx`：
+`scripts/selfcontained.py`（8,874 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4、AC3 的 PDF 版，以及 9 页最小 OOXML `.pptx`：
 
 ```bash
 python -m pip install "reportlab>=4.0,<6"
@@ -78,7 +78,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 30,169 B | `SELFCHECK OK (83 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,318 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 8,873 字符 / 9,572 B（含末尾换行） | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,704 B，单文件 AC 全覆盖 + 最小 PPTX）|
+| `python scripts/selfcontained.py out` | 8,874 字符 / 9,572 B（含末尾换行） | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page, pptx=9, pii=0, font=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,704 B，单文件 AC 全覆盖 + 最小 PPTX）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (83 checks, skipped=0)`。干净 venv 只装

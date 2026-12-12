@@ -1,7 +1,7 @@
 {
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
-  "commit": "d6f0a098f9435503b55450d9fd8fd139e4b555ef",
+  "commit": "c53fe629197196986bbbe615ab05271cb0ef5439",
   "files": 97,
   "pages": {
     "seat_cards": 30,
@@ -21,7 +21,7 @@
   },
   "selfcontained": {
     "script": "scripts/selfcontained.py",
-    "chars": 8873,
+    "chars": 8874,
     "bytes": 9572,
     "sha256": "f699629b9aaa1f14fdfa7ecc43bbf35943370ce4e1f2126610bc28a76280fc1a",
     "text_ops": "bytes.find linear scan, no re; first text event Tf; >=3 Tj per page; returns page count",
