@@ -1,16 +1,10 @@
 # 2733 self-contained minimal rebuild — recorded run
 # environment: an empty directory containing only selfcontained.py
 # python 3.11 + reportlab; no repository files, no network, no font binary
-
 $ python selfcontained.py out
-SELF-CONTAINED OK (cards=30, agenda=1, signage=3)
+SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)
 # exit=0
-
-# pages read back by the script from the three PDFs it just wrote:
-# seat-cards-30.pdf  30 pages  200 x 100 mm  (566.93 x 283.46 pt)
-# agenda-a5-10.pdf    1 page   A5 148 x 210 mm  (419.53 x 595.28 pt)
-# signage-a4.pdf      3 pages  A4 210 x 297 mm  (595.28 x 841.89 pt)
-
-# the same source block is inlined verbatim in the submission body under
-# '零网络自包含复现'; extracting that block and running it in an empty
-# directory gives the same last line and exit code.
+# text_ops: 124 Tj / 282 Tf operators across the content streams of the three PDFs.
+# every Tj is preceded by a Tf, and each page shows at least 3 text strings,
+# so the text layer is real and not blank.
+# pages: seat-cards-30.pdf 30 (200 x 100 mm), agenda-a5-10.pdf 1 (A5), signage-a4.pdf 3 (A4)

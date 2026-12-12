@@ -12,7 +12,7 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-hiaa613v
+[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-ssnmxj6x
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (builtin CID)

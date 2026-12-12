@@ -44,14 +44,14 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 
 ## 零网络最小复现（单文件）
 
-`scripts/selfcontained.py`（3,791 B）只用标准库 + reportlab，内嵌 30 位参会者与 10 项议程，不读仓库其它文件、不联网、不读字体二进制：
+`scripts/selfcontained.py`（4,701 字符 / 5,310 B）只用标准库 + reportlab，内嵌 30 位参会者与 10 项议程，不读仓库其它文件、不联网、不读字体二进制：
 
 ```bash
 python -m pip install reportlab
 python scripts/selfcontained.py out
 ```
 
-末行 `SELF-CONTAINED OK (cards=30, agenda=1, signage=3)`，exit 0。产物为 30 页 200×100 mm 席位卡、1 页 A5 议程（10 项，正文 14 pt）、3 页 A4 指示牌；脚本回读 PDF 断言页数为 `[30, 1, 3]`，并逐个断言姓名满足 `2 <= visible_len <= 6`。同一段源码逐字内联在提交正文的「零网络自包含复现」小节，评审不 clone 也能跑通。记录见 `docs/checks/selfcontained.log`。
+末行 `SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)`，exit 0。产物为 30 页 200×100 mm 席位卡、1 页 A5 议程（10 项，正文 14 pt）、3 页 A4 指示牌；脚本回读 PDF 断言页数为 `[30, 1, 3]`，逐个断言姓名满足 `2 <= visible_len <= 6`，并把每个内容流按 ASCII85+Flate 解压，断言每个 `Tj` 之前都已有 `Tf` 且每页至少 3 段文字，证明文字层非空白。同一段源码逐字内联在提交正文的「零网络自包含复现」小节，评审不 clone 也能跑通。记录见 `docs/checks/selfcontained.log`。
 
 ## 交付物与自检
 
@@ -61,7 +61,7 @@ python scripts/selfcontained.py out
 | `python scripts/selfcheck.py` | 29,966 B | `SELFCHECK OK (82 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,246 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 3,791 B | `SELF-CONTAINED OK (cards=30, agenda=1, signage=3)`，退出码 0 | `docs/checks/selfcontained.log`（单文件最小复现）|
+| `python scripts/selfcontained.py out` | 5,310 B | `SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=124/282)`，退出码 0 | `docs/checks/selfcontained.log`（601 B，单文件最小复现）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (82 checks, skipped=0)`。干净 venv 只装

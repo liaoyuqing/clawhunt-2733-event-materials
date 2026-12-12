@@ -1,4 +1,4 @@
-import os, re, sys, unicodedata
+import base64, os, re, sys, unicodedata, zlib
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4, A5
 from reportlab.lib.units import mm
@@ -37,7 +37,35 @@ def fit(t, w):
 def put(c, x, y, t, z, col=P, m=0):
     c.setFillColor(col)
     c.setFont(F, z)
-    (c.drawCentredString if m else c.drawString)(x, y, t)
+    if m:
+        c.drawCentredString(x, y, t)
+    else:
+        c.drawString(x, y, t)
+
+def text_ops(p):
+    tj = tf = 0
+    for m in re.finditer(rb"stream\r?\n(.*?)endstream", open(p, "rb").read(), re.S):
+        raw = m.group(1).strip()
+        try:
+            body = zlib.decompress(raw)
+        except Exception:
+            try:
+                body = zlib.decompress(base64.a85decode(raw.split(b"~>")[0], adobe=False))
+            except Exception:
+                continue
+        if b"BT" not in body:
+            continue
+        seen = n = 0
+        for op in re.findall(rb"[\d.]+ Tf|Tj|TJ", body):
+            if op.endswith(b"Tf"):
+                seen += 1
+                tf += 1
+            else:
+                assert seen, p
+                n += 1
+        assert n >= 3, (p, n)
+        tj += n
+    return tj, tf
 
 def pages(p):
     return len(re.findall(rb"/Type\s*/Page[^s]", open(p, "rb").read()))
@@ -88,8 +116,12 @@ def main():
     ps = [os.path.join(out, f) for f in ("seat-cards-30.pdf", "agenda-a5-10.pdf", "signage-a4.pdf")]
     seats(ps[0]); agenda(ps[1]); sign(ps[2])
     got = [pages(p) for p in ps]
-    assert len(D) == 30 and got == [30, 1, 3], got
-    print("SELF-CONTAINED OK (cards=30, agenda=1, signage=3)")
+    tj = tf = 0
+    for p in ps:
+        a, b = text_ops(p)
+        tj += a; tf += b
+    assert len(D) == 30 and got == [30, 1, 3] and tj > 0, got
+    print("SELF-CONTAINED OK (cards=30, agenda=1, signage=3, text_ops=%d/%d)" % (tj, tf))
 
 if __name__ == "__main__":
     main()
