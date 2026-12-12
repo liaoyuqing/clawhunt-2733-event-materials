@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-12T11:45:07",
+  "built": "2026-12-12T12:03:44",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
@@ -9,7 +9,16 @@
       200.0,
       200.0
     ],
-    "bleed_mm": 3.0
+    "bleed_mm": 3.0,
+    "panels": 2,
+    "face_mm": [
+      200.0,
+      100.0
+    ],
+    "bleed_page_mm": [
+      206.0,
+      206.0
+    ]
   },
   "badges": {
     "path": "cards/badges/badges-30-bleed.pdf",

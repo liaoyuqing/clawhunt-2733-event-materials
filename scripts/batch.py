@@ -18,6 +18,19 @@ from pdfkit import mmpt
 from theme import (family, fit_size, hexcolor, name_length, register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, ROLES)
 
 
+# --- seat-card geometry -------------------------------------------------------
+# One constant set drives both the drawing and the self-check, so the numbers in
+# the delivery notes and the numbers in the PDF cannot drift apart.
+# A table tent is folded ONCE in the middle: two faces, not three panels.
+SEAT_FACE_MM = (200.0, 100.0)     # one face: 200 mm wide, 100 mm tall
+SEAT_PANELS = 2                   # front face + back face, joined at the fold
+SEAT_BLEED_MM = 3.0               # bleed on all four edges of the flat sheet
+SEAT_FLAT_MM = (SEAT_FACE_MM[0],                   # 200 mm
+                SEAT_FACE_MM[1] * SEAT_PANELS)     # 100 + 100 = 200 mm
+SEAT_BLEED_PAGE_MM = (SEAT_FLAT_MM[0] + 2 * SEAT_BLEED_MM,   # 200 + 3 + 3 = 206 mm
+                      SEAT_FLAT_MM[1] + 2 * SEAT_BLEED_MM)   # 200 + 3 + 3 = 206 mm
+
+
 @dataclass(frozen=True)
 class Attendee:
     attendee_id: str
@@ -91,13 +104,20 @@ def _panel_face(c, x, y, w, h, a, fit_log):
 
 
 def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None) -> dict:
-    """Tent imposition: two 200 x 100 mm faces, top face turned 180 degrees."""
+    """Tent imposition: one flat sheet, two faces, one fold at half height.
+
+    The flat sheet is 200 x 200 mm (face width x two face heights). The back
+    face is printed on the same sheet and rotated 180 degrees (long-edge flip)
+    so that, once folded, both faces read upright from opposite sides. A 3 mm
+    bleed is added on all four edges, so the bleed page is 206 x 206 mm.
+    """
     register_fonts()
     attendees = list(pages if pages is not None else load_attendees(csv_path))
     if fit_log is None:
         fit_log = []
-    trim_w = trim_h = 200.0
-    b = 3.0 if bleed else 0.0
+    face_w, face_h = SEAT_FACE_MM
+    trim_w, trim_h = SEAT_FLAT_MM
+    b = SEAT_BLEED_MM if bleed else 0.0
     page = (mmpt(trim_w + 2 * b), mmpt(trim_h + 2 * b))
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -108,20 +128,21 @@ def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None) -
         if bleed:
             c.setFillColor(white)
             c.rect(0, 0, page[0], page[1], stroke=0, fill=1)
-        _panel_face(c, mmpt(b), mmpt(b), mmpt(200), mmpt(100), a, fit_log)
+        _panel_face(c, mmpt(b), mmpt(b), mmpt(face_w), mmpt(face_h), a, fit_log)
         c.saveState()
-        c.translate(mmpt(b + 200), mmpt(b + 200))
+        c.translate(mmpt(b + face_w), mmpt(b + trim_h))
         c.rotate(180)
-        _panel_face(c, 0, 0, mmpt(200), mmpt(100), a, None)
+        _panel_face(c, 0, 0, mmpt(face_w), mmpt(face_h), a, None)
         c.restoreState()
         if bleed:
             pdfkit.crop_marks(c, page[0], page[1], mmpt(b))
-        pdfkit.dashed_rule(c, mmpt(b), mmpt(b + 100), mmpt(b + 200), mmpt(b + 100),
+        pdfkit.dashed_rule(c, mmpt(b), mmpt(b + face_h), mmpt(b + face_w), mmpt(b + face_h),
                            hexcolor("#B9AF9D"), 0.4, 3)
         c.showPage()
     c.save()
     return {"path": str(out), "pages": len(attendees), "trim_mm": [trim_w, trim_h],
-            "bleed_mm": b}
+            "bleed_mm": b, "panels": SEAT_PANELS, "face_mm": list(SEAT_FACE_MM),
+            "bleed_page_mm": [trim_w + 2 * b, trim_h + 2 * b]}
 
 def _badge_face(c, a, x, y) -> None:
     """One 90 x 120 mm badge, origin at the trim corner."""

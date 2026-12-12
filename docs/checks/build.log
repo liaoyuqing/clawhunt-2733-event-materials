@@ -1,4 +1,4 @@
-build_all start 2026-12-12T11:45:07
+build_all start 2026-12-12T12:03:44
 data: data/attendees.csv
 theme: default
 font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf

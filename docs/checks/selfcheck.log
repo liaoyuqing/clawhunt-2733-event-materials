@@ -9,6 +9,9 @@
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] every attendee name printed on its card  30 names checked
 [ok] seat cards (no bleed): 200 x 200 mm  (200.0, 200.0) mm
+[ok] seat card is two 200 x 100 mm faces folded once (flat 200 x 200 mm)  2 panels x 200 x 100 mm -> 200 x 200 mm
+[ok] seat card bleed adds 3 mm on all four edges (206 x 206 mm)  206 x 206 mm, not a three-panel 600 x 200 mm strip
+[ok] bleed MediaBox measures 206 x 206 mm in points  583.94 x 583.94 pt (206 mm = 583.94 pt)
 [ok] badges: 30 pages  30 pages
 [ok] badges: 96 x 126 mm with bleed  (96.0, 126.0) mm
 [ok] badge label present: 嘉宾 GUEST
@@ -56,4 +59,4 @@
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
 
-SELFCHECK OK (57 checks)
+SELFCHECK OK (60 checks)

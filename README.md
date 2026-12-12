@@ -61,15 +61,15 @@ python scripts/build_all.py --data data/attendees.csv --theme default --pdf-back
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
 | `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,397 B | `BUILD OK (59 lines logged)` | `docs/checks/build.log`（59 行，3,734 B）、`docs/checks/build.json`（1,409 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 14,857 B | `SELFCHECK OK (57 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,615 B）|
+| `python scripts/selfcheck.py` | 16,318 B | `SELFCHECK OK (60 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,941 B）|
 
-`selfcheck.py` 的 57 项断言分七组：几何（席位卡 200×200、含出血 206×206，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+`selfcheck.py` 的 60 项断言分七组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、30 张席位卡无越界）、
 角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）、
 双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录本次 PDF 后端）、
 资产完整性（两档 ttf 的 SHA-256 与字节数和 `SHA256SUMS` 逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤）。
 
-其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 9,049 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
+其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 10,410 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
 
 AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，563,515 B）、
 `ac3-deck-nine-layouts-alt.png`（4,497×2,703，562,551 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,297 B，同一版式左右成对，左默认右换色），
@@ -126,7 +126,7 @@ python scripts/deck.py --theme alt --out deck
 
 ```
 deck/        16:9 演示模板 .pptx（python-pptx）+ 同名 PDF（reportlab 按同一组坐标绘制）
-cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两张一份对折成 200 x 200 mm
+cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两块面板对折成 200 x 200 mm（四边 3 mm 出血 206 x 206 mm）
 cards/badges/  胸牌：90 x 120 mm，含 3 mm 出血版
 cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 项各一份
 cards/signage/ 指引台卡：A4 四款
@@ -139,8 +139,9 @@ docs/checks/   生成日志与自检日志
 
 ## 印刷说明
 
-- 席位卡：200 x 200 mm 上下两半，沿中线虚线对折成三角立式；上半页内容整体旋转 180°，
-  折起后两面文字均朝外且正向。带 3 mm 出血版另加裁切线，文件名后缀 `-bleed`。
+- 席位卡：展开 200 x 200 mm，即两块 200 x 100 mm 面板，沿中线虚线对折成三角立式，只需一条折线；
+  背面内容与正面同页印刷、整体旋转 180°（长边翻转），折起后两面文字均朝外且正向；
+  四边各 3 mm 出血后印刷页 206 x 206 mm（只要求上下出血时 200 x 206 mm）。带裁切线的版本文件名后缀 `-bleed`。
 - 胸牌：90 x 120 mm，顶部 14 mm 角色色带，另配 `-bleed` 版（96 x 126 mm）。
 - 色彩：全套装帧为 CMYK 友好色，正式付印前请按纸样微调；橙色 `#E4572E` 建议以 Pantone 165 C 近似。
 

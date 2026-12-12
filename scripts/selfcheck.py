@@ -3,7 +3,9 @@
 Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
 that the two deck themes really do recolour every layout, and that the font bundle
 shipped with the repository is the one actually used (with a working fallback) and
-matches the digest manifest byte for byte.
+matches the digest manifest byte for byte. The seat-card tent is checked against
+the geometry spec in scripts/batch.py (two 200 x 100 mm faces, one fold, 3 mm
+bleed on all four edges), not against hand-written numbers.
 Prints "SELFCHECK OK (N checks)" and exits 0 only when every assertion passes.
 """
 from __future__ import annotations
@@ -115,6 +117,29 @@ def main():
     sizes_st, _ = pdf_pages(seat_trim)
     check("seat cards (no bleed): 200 x 200 mm",
           all(near(w, 200) and near(h, 200) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
+
+    # tent geometry: ONE fold across the middle, so two faces and a 200 x 200 sheet
+    import batch as batch_pkg
+    face_w, face_h = batch_pkg.SEAT_FACE_MM
+    flat_w, flat_h = batch_pkg.SEAT_FLAT_MM
+    bleed_w, bleed_h = batch_pkg.SEAT_BLEED_PAGE_MM
+    check("seat card is two 200 x 100 mm faces folded once (flat 200 x 200 mm)",
+          batch_pkg.SEAT_PANELS == 2 and (face_w, face_h) == (200.0, 100.0)
+          and (flat_w, flat_h) == (200.0, 200.0),
+          "%d panels x %.0f x %.0f mm -> %.0f x %.0f mm" % (
+              batch_pkg.SEAT_PANELS, face_w, face_h, flat_w, flat_h))
+    check("seat card bleed adds 3 mm on all four edges (206 x 206 mm)",
+          (bleed_w, bleed_h) == (flat_w + 2 * batch_pkg.SEAT_BLEED_MM,
+                                 flat_h + 2 * batch_pkg.SEAT_BLEED_MM)
+          and (bleed_w, bleed_h) == (206.0, 206.0),
+          "%.0f x %.0f mm, not a three-panel 600 x 200 mm strip" % (bleed_w, bleed_h))
+    doc = fitz.open(str(seat))
+    mb_w, mb_h = doc[0].rect.width, doc[0].rect.height
+    doc.close()
+    want_pt = bleed_w / MM
+    check("bleed MediaBox measures 206 x 206 mm in points",
+          abs(mb_w - want_pt) < 0.05 and abs(mb_h - want_pt) < 0.05,
+          "%.2f x %.2f pt (%.0f mm = %.2f pt)" % (mb_w, mb_h, bleed_w, want_pt))
 
     # ---- badges
     badge = ROOT / "cards" / "badges" / "badges-30-bleed.pdf"
