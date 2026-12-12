@@ -44,16 +44,16 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 
 ## 零网络最小复现（单文件，双主题，AC 全覆盖）
 
-`scripts/selfcontained.py`（9,409 字符 / 10,092 B）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；30 位虚构参会者与 10 项议程内嵌。一次生成 `out/default/` 与 `out/alt/` 两套：
+`scripts/selfcontained.py`（9,720 字符 / 10,168 B）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；30 位虚构参会者与 10 项议程内嵌。它先写 `out/theme-default.xml` 与 `out/theme-alt.xml`（标准 DrawingML `clrScheme`），绘制代码从这两个文件读 `dk1/lt1/accent1`，再生成 `out/default/` 与 `out/alt/`；随后把 default 的 `accent1` 改成 `B23A1F`，生成 `out/retheme/`：
 
 ```bash
 python -m pip install "reportlab>=4.0,<6"
 python scripts/selfcontained.py out
 ```
 
-末行 `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=STSong-Light)`，exit 0。每套含 `seat-cards-30.pdf`（30 页 600×100 mm 三面）、`badges-30.pdf`（30 页 90×120 mm，四类色条+中英文字标签）、`agenda-a5.pdf`/`agenda-strip.pdf`（各 2 页，3 与 10 项）、`deck-nine-layouts.pdf`（9 页 16:9）、`deck-nine-layouts.pptx`（9 页最小 OOXML，`sldSz 12192000×6858000`）、`signage-a4.pdf`（4 页 A4）。
+末行 `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=14 texts_ok=9 retheme=9 edges=4 fonts=STSong-Light)`，exit 0。每套含 `seat-cards-30.pdf`（30 页 600×100 mm 三面）、`badges-30.pdf`（30 页 90×120 mm，四类色条+中英文字标签）、`agenda-a5.pdf`/`agenda-strip.pdf`（各 2 页，3 与 10 项）、`deck-nine-layouts.pdf`（9 页 16:9）、`deck-nine-layouts.pptx`（9 页最小 OOXML，14 个部件，`sldSz 12192000×6858000`，`theme1.xml` 内嵌同一个 `clrScheme`）、`signage-a4.pdf`（4 页 A4）。
 
-主题 `default` 为 `#1F2A44/#E8DCC8/#E4572E`，`alt` 为 `#20324F/#D9C7A8/#C2452C`。脚本在 `q()`/`b()` 里按页记录 `(page, colour, text)`，收尾断言每页 ≥3 段文字、9 个版式逐页含本主题三色；再比较两主题同一版式的颜色集合，输出 `synced=9`。30 位姓名按当前字体的自适应字号用 `stringWidth` 校验 172 mm 面板宽，输出 `fits=30`。CID 注册失败不硬退出：打印 `[warn] CJK CID unavailable; ASCII proof mode`，姓名切 ASCII（如 `Zhang Wei (G01)`）、`fonts=Helvetica`，仍 `fits=30` 并跑完两套物料；中文排版以仓库 PDF/PNG 为准。XML 证明：写完 zip 后用 `xml.etree.ElementTree` 解析全部 13 个 `.xml/.rels` 部件，输出 `xml=13`；每个版式的 text 元组断言 4/5 元素，输出 `texts_ok=9`。证据见 `docs/checks/themes.log`（1,453 B）、`docs/checks/fallback.log`（875 B）与 `docs/evidence/ac3-selfcontained-{default,alt}.png`。
+主题 `default` 为 `#1F2A44/#E8DCC8/#E4572E`，`alt` 为 `#20324F/#D9C7A8/#C2452C`。脚本在 `q()`/`b()` 里按页记录 `(page, colour, text)`，收尾断言每页 ≥3 段文字、9 个版式逐页含本主题三色；比较两个主题同一版式的颜色集合，输出 `synced=9`。改色后重建第三套，断言 9 个版式全部出现 `B23A1F` 且不再出现 `E4572E`，输出 `retheme=9`。30 位姓名按当前字体的自适应字号用 `stringWidth` 校验 172 mm 面板宽，输出 `fits=30`；`visible_len` 另测 2 字、6 字、7 码点（含间隔号、六个汉字）与 ZWJ 组合，并在 104/68/34 pt 三档都断言 ≤172 mm，输出 `edges=4`。CID 注册失败不硬退出：打印 `[warn] CJK CID unavailable; ASCII proof mode`，姓名切 ASCII（如 `Guest 01 (G01)`）、`fonts=Helvetica`，仍 `fits=30`、`retheme=9` 并跑完三套物料；中文排版以仓库 PDF/PNG 为准。XML 证明：写完 zip 后用 `xml.etree.ElementTree` 解析全部 14 个 `.xml/.rels` 部件，输出 `xml=14`；每个版式的 text 元组断言 4/5 元素，输出 `texts_ok=9`。证据见 `docs/checks/themes.log`（1,668 B）、`docs/checks/fallback.log`（1,197 B）、`docs/checks/selfcontained.log`（3,241 B）与 `docs/evidence/ac3-selfcontained-{default,alt,retheme}.png`。
 
 ## 仓库校验清单
 
@@ -71,7 +71,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 30,169 B | `SELFCHECK OK (83 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,318 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 9,409 字符 / 10,092 B | `SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（2,318 B，双主题 + 最小 PPTX + fallback）|
+| `python scripts/selfcontained.py out` | 9,720 字符 / 10,168 B | `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=14 texts_ok=9 retheme=9 edges=4 fonts=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（3,241 B，三套输出 + retheme + fallback）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (83 checks, skipped=0)`。干净 venv 只装
@@ -98,7 +98,7 @@ MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×21
 
 AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,774，551,457 B）、
 `ac3-deck-nine-layouts-alt.png`（4,497×2,774，548,575 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，997,696 B，
-同一版式左右成对，左默认右换色）；本轮单文件脚本另出 `ac3-selfcontained-default.png` 与 `-alt.png`（1467×825，22,003 / 22,010 B），对应 `docs/checks/themes.log`（1,523 B）。逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
+同一版式左右成对，左默认右换色）；本轮单文件脚本另出 `ac3-selfcontained-default.png`、`-alt.png` 与 `-retheme.png`（1467×825），对应 `docs/checks/themes.log`（1,668 B）。逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
 均由 `deck/*.pdf` 直接渲染。AC4 除 3 项 / 10 项两份外，还给出参数化全区间 `cards/agenda/agenda-range-a5.pdf` 与
 `agenda-range-strip.pdf`（各 8 页，依次 3、4、5、6、7、8、9、10 项）以及证据图 `ac4-agenda-range-3-to-10.png`（2,684×2,028，559,669 B）。
 议程字号随项数按整数磅值分档（A5 22/20/18/17/16/15/14/14 pt，长条 20/18/17/16/15/14/14/14 pt），

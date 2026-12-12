@@ -1,47 +1,59 @@
-# dual-theme single-file generator: one command, two output trees, six PDFs and one PPTX each
+# theme-file-driven single-file generator: two themes plus a retheme proof
 # environment: clean venv, Python 3.11.9, reportlab 5.1.3 only; no FontTools, PyMuPDF or LibreOffice
 
 $ python scripts/selfcontained.py out
-SELF-CONTAINED OK (themes=2 layouts=9 colors_per_layout=3 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=13 texts_ok=9 pptx=9 fonts=STSong-Light)
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 xml=14 texts_ok=9 retheme=9 edges=4 fonts=STSong-Light)
 # exit=0
 
-# script
-# chars=9409 bytes=10092 sha256=aa7cd9b4373fcccf13be2a1f772ca3812eb3b85272ca90714644d069991ebb3c
+# script: 9,720 characters / 10,168 bytes
+# sha256 a75dd9053f7c39c0ae01aa7dc7342459f8f2f5c240d19686b02db6f75dcbade2
 
-# out/default (theme default: #1F2A44 / #E8DCC8 / #E4572E)
-seat-cards-30.pdf      30 pages  600 x 100 mm  55,032 B
-badges-30.pdf          30 pages   90 x 120 mm  28,495 B
-agenda-a5.pdf           2 pages  148 x 210 mm   6,711 B
-agenda-strip.pdf        2 pages  100 x 210 mm   6,711 B
-deck-nine-layouts.pdf   9 pages  960 x 540 pt  11,822 B
-deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  5,833 B
+# theme files written by the same command (DrawingML clrScheme: dk1 / lt1 / accent1)
+out/theme-default.xml  dk1=1F2A44 lt1=E8DCC8 accent1=E4572E
+out/theme-alt.xml      dk1=20324F lt1=D9C7A8 accent1=C2452C
+out/retheme/theme.xml  dk1=1F2A44 lt1=E8DCC8 accent1=B23A1F  (accent1 edited, then the third set rebuilt)
+
+# every drawing colour comes from these files; no theme colour literal is used by the drawing code.
+# each output set holds the same six PDFs and one nine-slide PPTX:
+
+out/default
+seat-cards-30.pdf      30 pages  600 x 100 mm  39,492 B
+badges-30.pdf          30 pages   90 x 120 mm  28,465 B
+agenda-a5.pdf           2 pages  148 x 210 mm   6,363 B  (3 and 10 items)
+agenda-strip.pdf        2 pages  100 x 210 mm   6,363 B  (3 and 10 items)
+deck-nine-layouts.pdf   9 pages  960 x 540 pt  11,513 B
+deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,148 B  (14 parts)
 signage-a4.pdf          4 pages  210 x 297 mm   5,650 B
 
-# out/alt (theme alt: #20324F / #D9C7A8 / #C2452C)
-seat-cards-30.pdf      30 pages  600 x 100 mm  54,792 B
-badges-30.pdf          30 pages   90 x 120 mm  28,465 B
-agenda-a5.pdf           2 pages  148 x 210 mm   6,683 B
-agenda-strip.pdf        2 pages  100 x 210 mm   6,683 B
-deck-nine-layouts.pdf   9 pages  960 x 540 pt  11,763 B
-deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  5,827 B
+out/alt
+seat-cards-30.pdf      30 pages  600 x 100 mm  39,342 B
+badges-30.pdf          30 pages   90 x 120 mm  28,435 B
+agenda-a5.pdf           2 pages  148 x 210 mm   6,335 B
+agenda-strip.pdf        2 pages  100 x 210 mm   6,335 B
+deck-nine-layouts.pdf   9 pages  960 x 540 pt  11,461 B
+deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,139 B  (14 parts)
 signage-a4.pdf          4 pages  210 x 297 mm   5,638 B
 
-# per-layout fill colours recorded by the script's own q()/b() trace
-# default: #1F2A44 #E8DCC8 #E4572E on every one of the 9 pages
-# alt    : #20324F #D9C7A8 #C2452C on every one of the 9 pages
-# synced : 9 / 9 layouts have a different colour set between themes
-default [1F2A44 E8DCC8 E4572E] x 9
-alt     [20324F D9C7A8 C2452C] x 9
+out/retheme
+seat-cards-30.pdf      30 pages  600 x 100 mm  39,492 B
+badges-30.pdf          30 pages   90 x 120 mm  28,465 B
+agenda-a5.pdf           2 pages  148 x 210 mm   6,363 B
+agenda-strip.pdf        2 pages  100 x 210 mm   6,363 B
+deck-nine-layouts.pdf   9 pages  960 x 540 pt  11,513 B
+deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,161 B  (14 parts)
+signage-a4.pdf          4 pages  210 x 297 mm   5,650 B
 
-# XML proof: all .xml/.rels parts are parsed with xml.etree.ElementTree after the zip is written
-# 13 parts = [Content_Types].xml + _rels/.rels + presentation.xml + presentation.xml.rels + 9 slides
-xml=13
+# assertions inside the run
+# synced=9   : default and alt differ on all nine deck layouts
+# retheme=9  : after accent1 becomes B23A1F, all nine layouts carry B23A1F and no E4572E remains
+# xml=14     : all .xml/.rels parts parsed with xml.etree.ElementTree (9 slides + presentation + rels
+#              + [Content_Types].xml + root rels + theme1.xml); PPTX theme1.xml embeds the same clrScheme
+# texts_ok=9 : every layout's text tuples are 4- or 5-element
+# fits=30    : adaptive size checked with stringWidth against the 172 mm panel under the current font
+# edges=4    : visible_len 2 / 6 / 7 (dotted, six Hanzi) / ZWJ pair, then stringWidth at 104/68/34 pt
+#              each under the 172 mm limit
 
-# layout proof: every layout's text tuples are 4- or 5-element; all 9 layouts pass
-texts_ok=9
+# forced CID failure drill (docs/checks/fallback.log)
+# [warn] CJK CID unavailable; ASCII proof mode ... fonts=Helvetica ... retheme=9 edges=4, exit 0
 
-# name fit: 30 names, adaptive size under the current font, panel width 200 mm - 2 x 14 mm = 172 mm
-fits=30
-
-# forced CID failure drill: see docs/checks/fallback.log
-# [warn] CJK CID unavailable; ASCII proof mode ... fonts=Helvetica ... fits=30, exit 0
+# page-one screenshots: docs/evidence/ac3-selfcontained-default.png, -alt.png and -retheme.png
