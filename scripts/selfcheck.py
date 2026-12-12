@@ -1,0 +1,209 @@
+"""Self-check for the 2733 event materials.
+
+Asserts geometry, page counts, batch coverage, role labelling, agenda row counts
+and that the two deck themes really do recolour every layout.
+Prints "SELFCHECK OK (N checks)" and exits 0 only when every assertion passes.
+"""
+from __future__ import annotations
+
+import csv
+import re
+import sys
+from pathlib import Path
+
+import fitz
+from pptx import Presentation
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from theme import ROLES, fit_size, name_length, text_width  # noqa: E402
+
+MM = 25.4 / 72.0
+LOG = []
+COUNT = [0]
+
+
+def ok(label, detail=""):
+    COUNT[0] += 1
+    line = "[ok] %s%s" % (label, ("  " + detail) if detail else "")
+    LOG.append(line)
+    print(line)
+
+
+def fail(label, detail=""):
+    line = "[FAIL] %s%s" % (label, ("  " + detail) if detail else "")
+    LOG.append(line)
+    print(line)
+    raise SystemExit(1)
+
+
+def check(label, cond, detail=""):
+    if cond:
+        ok(label, detail)
+    else:
+        fail(label, detail)
+
+
+def pdf_pages(path):
+    if not path.exists():
+        fail("missing file", str(path))
+    doc = fitz.open(str(path))
+    sizes = [(round(p.rect.width * MM, 1), round(p.rect.height * MM, 1)) for p in doc]
+    text = "\n".join(p.get_text() for p in doc)
+    doc.close()
+    return sizes, text
+
+
+def near(a, b, tol=0.6):
+    return abs(a - b) <= tol
+
+
+def flat(text):
+    return re.sub(r"\s+", "", text)
+
+
+def main():
+    print("selfcheck start")
+    data = ROOT / "data" / "attendees.csv"
+    rows = list(csv.DictReader(data.read_text(encoding="utf-8-sig").splitlines()))
+    check("attendees.csv has 30 rows", len(rows) == 30, "%d rows" % len(rows))
+
+    lens = [name_length(r["name"]) for r in rows]
+    check("every name is 2-6 characters", min(lens) >= 2 and max(lens) <= 6,
+          "min=%d max=%d" % (min(lens), max(lens)))
+    check("2-character name present", 2 in lens,
+          next(r["name"] for r in rows if name_length(r["name"]) == 2))
+    check("6-character name present", 6 in lens,
+          next(r["name"] for r in rows if name_length(r["name"]) == 6))
+    roles_present = {r["role"] for r in rows}
+    check("four roles in the data", roles_present == {"guest", "member", "staff", "media"},
+          ", ".join(sorted(roles_present)))
+
+    limit = 200 - 28
+    sizes = {r["name"]: fit_size(r["name"], limit * 72 / 25.4, 104, 34, bold=True, step=0.5)
+             for r in rows}
+    overflow = [n for n, s in sizes.items()
+                if text_width(n, s, bold=True) > limit * 72 / 25.4 + 0.01]
+    check("no seat-card name overflows 172 mm", not overflow,
+          "%d names, sizes %.1f-%.1f pt" % (len(sizes), min(sizes.values()),
+                                            max(sizes.values())))
+    two = next(r["name"] for r in rows if name_length(r["name"]) == 2)
+    six = next(r["name"] for r in rows if name_length(r["name"]) == 6)
+    check("shorter name gets a larger size", sizes[two] > sizes[six],
+          "%s %.1f pt vs %s %.1f pt" % (two, sizes[two], six, sizes[six]))
+
+    # ---- seat cards
+    seat = ROOT / "cards" / "venue" / "seat-cards-30-bleed.pdf"
+    sizes_s, text_s = pdf_pages(seat)
+    check("seat cards: 30 pages", len(sizes_s) == 30, "%d pages" % len(sizes_s))
+    check("seat cards: 206 x 206 mm with bleed",
+          all(near(w, 206) and near(h, 206) for w, h in sizes_s),
+          "%s mm" % (sizes_s[0],))
+    flat_s = flat(text_s)
+    missing = [r["name"] for r in rows if flat(r["name"]) not in flat_s]
+    check("every attendee name printed on its card", not missing,
+          "%d names checked" % len(rows))
+    seat_trim = ROOT / "cards" / "venue" / "seat-cards-30.pdf"
+    sizes_st, _ = pdf_pages(seat_trim)
+    check("seat cards (no bleed): 200 x 200 mm",
+          all(near(w, 200) and near(h, 200) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
+
+    # ---- badges
+    badge = ROOT / "cards" / "badges" / "badges-30-bleed.pdf"
+    sizes_b, text_b = pdf_pages(badge)
+    check("badges: 30 pages", len(sizes_b) == 30, "%d pages" % len(sizes_b))
+    check("badges: 96 x 126 mm with bleed",
+          all(near(w, 96) and near(h, 126) for w, h in sizes_b), "%s mm" % (sizes_b[0],))
+    flat_b = flat(text_b)
+    labels = {key: meta["cn"] + meta["en"] for key, meta in ROLES.items()}
+    for key, label in labels.items():
+        check("badge label present: %s %s" % (ROLES[key]["cn"], ROLES[key]["en"]),
+              flat(label) in flat_b)
+    per_role = {k: sum(1 for r in rows if r["role"] == k) for k in ROLES}
+    check("every role has at least one badge", all(v > 0 for v in per_role.values()),
+          str(per_role))
+    check("badge names all print", all(flat(r["name"]) in flat_b for r in rows))
+
+    # ---- agenda
+    for n, name in ((3, "3 items"), (10, "10 items")):
+        for folder, size, label in (("a5", (148, 210), "A5 148 x 210 mm"),
+                                    ("strip", (100, 210), "strip 100 x 210 mm")):
+            path = ROOT / "cards" / "agenda" / ("agenda-%s-%d-items.pdf" % (folder, n))
+            sz, txt = pdf_pages(path)
+            check("agenda %s: %s" % (name, label), near(sz[0][0], size[0]) and
+                  near(sz[0][1], size[1]), "%s mm" % (sz[0],))
+            times = re.findall(r"\b\d{2}:\d{2}\b", txt)
+            check("agenda %s (%s): %d time slots" % (name, folder, n),
+                  len(times) == n, "%d found" % len(times))
+
+    # ---- signage
+    sign = ROOT / "cards" / "signage" / "signage-a4.pdf"
+    sz_sign, txt_sign = pdf_pages(sign)
+    check("signage: 4 pages", len(sz_sign) == 4, "%d pages" % len(sz_sign))
+    check("signage: A4 210 x 297 mm",
+          all(near(w, 210) and near(h, 297) for w, h in sz_sign), "%s mm" % (sz_sign[0],))
+    flat_sign = flat(txt_sign)
+    for word in ("签到处", "茶歇区", "拍照区", "洗手间"):
+        check("signage board present: %s" % word, word in flat_sign)
+
+    # ---- deck
+    decks = {}
+    for theme in ("default", "alt"):
+        pptx = ROOT / "deck" / ("member-space-platform-%s.pptx" % theme)
+        decks[theme] = pptx
+        check("deck file exists: %s" % pptx.name, pptx.exists())
+        prs = Presentation(str(pptx))
+        check("deck %s: 13.333 x 7.5 in" % theme,
+              near(prs.slide_width / 914400, 13.333, 0.01) and
+              near(prs.slide_height / 914400, 7.5, 0.01),
+              "%.3f x %.1f in" % (prs.slide_width / 914400, prs.slide_height / 914400))
+        layouts = []
+        for slide in prs.slides:
+            note = slide.notes_slide.notes_text_frame.text.strip()
+            m = re.match(r"layout:\s*(\w+)", note)
+            if m:
+                layouts.append(m.group(1))
+        expected = ["cover", "agenda", "section", "text", "image", "data", "guest",
+                    "qa", "end"]
+        check("deck %s: nine layouts present" % theme, layouts == expected,
+              ", ".join(layouts))
+        theme_part = prs.slide_masters[0].part.part_related_by(RT.THEME)
+        blob = theme_part.blob.decode("utf-8")
+        accent = re.search(r"<a:accent1>.*?val=\"([0-9A-F]{6})\"", blob, re.S)
+        check("deck %s: accent1 written into the theme" % theme, accent is not None,
+              accent.group(1) if accent else "missing")
+        decks[theme + "_accent"] = accent.group(1) if accent else None
+    check("the two decks use different primary colours",
+          decks["default_accent"] != decks["alt_accent"],
+          "%s vs %s" % (decks["default_accent"], decks["alt_accent"]))
+
+    for theme in ("default", "alt"):
+        pdf = ROOT / "deck" / ("member-space-platform-%s.pdf" % theme)
+        sz, txt = pdf_pages(pdf)
+        check("deck pdf %s: 9 slides at 16:9" % theme, len(sz) == 9 and
+              near(sz[0][0] / MM, 960, 1) and near(sz[0][1] / MM, 540, 1),
+              "%d pages, %.1f x %.1f pt" % (len(sz), sz[0][0] / MM, sz[0][1] / MM))
+
+    # recolour proof in pixels: the cover panel colour must differ between themes
+    shots = {}
+    for theme in ("default", "alt"):
+        shot = ROOT / "docs" / "evidence" / ("deck-%s-01.png" % theme)
+        pix = fitz.Pixmap(str(shot))
+        px = pix.pixel(int(pix.width * 0.88), int(pix.height * 0.3))
+        shots[theme] = px[:3]
+    check("cover panel pixel differs between themes", shots["default"] != shots["alt"],
+          "default %s vs alt %s" % (shots["default"], shots["alt"]))
+
+    log_path = ROOT / "docs" / "checks" / "selfcheck.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text("\n".join(LOG) + "\n\nSELFCHECK OK (%d checks)\n" % COUNT[0],
+                        encoding="utf-8")
+    print("")
+    print("SELFCHECK OK (%d checks)" % COUNT[0])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

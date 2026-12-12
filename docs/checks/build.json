@@ -1,0 +1,60 @@
+{
+  "built": "2026-12-12T10:36:11",
+  "data": "data/attendees.csv",
+  "attendees": 30,
+  "seat_cards": {
+    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\venue\\seat-cards-30-bleed.pdf",
+    "pages": 30,
+    "trim_mm": [
+      200.0,
+      200.0
+    ],
+    "bleed_mm": 3.0
+  },
+  "badges": {
+    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\badges\\badges-30-bleed.pdf",
+    "pages": 30,
+    "trim_mm": [
+      90.0,
+      120.0
+    ],
+    "bleed_mm": 3.0
+  },
+  "signage": {
+    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\signage\\signage-a4.pdf",
+    "pages": 4,
+    "page_mm": [
+      210,
+      297
+    ]
+  },
+  "decks": {
+    "default": {
+      "slides": 9,
+      "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\deck\\member-space-platform-default.pptx",
+      "size_in": [
+        13.333,
+        7.5
+      ]
+    },
+    "alt": {
+      "slides": 9,
+      "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\deck\\member-space-platform-alt.pptx",
+      "size_in": [
+        13.333,
+        7.5
+      ]
+    }
+  },
+  "layouts": [
+    "cover",
+    "agenda",
+    "section",
+    "text",
+    "image",
+    "data",
+    "guest",
+    "qa",
+    "end"
+  ]
+}

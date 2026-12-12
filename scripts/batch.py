@@ -1,0 +1,218 @@
+"""Batch generation of the table-tent seat cards and the 4-role badges.
+
+Both pieces are data driven: rows come from data/attendees.csv.
+The seat card is a 200 x 100 mm face folded into a 200 x 200 mm tent;
+the badge is 90 x 120 mm with a lanyard slot and a check-in code block.
+"""
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+from pathlib import Path
+
+from reportlab.lib.colors import white
+from reportlab.pdfgen.canvas import Canvas
+
+import pdfkit
+from pdfkit import mmpt
+from theme import (BRAND_CN, EVENT_CN, EVENT_DATE, FONT_BOLD, FONT_FAMILY, ROLES,
+                   fit_size, hexcolor, name_length, register_fonts, text_width)
+
+
+@dataclass(frozen=True)
+class Attendee:
+    attendee_id: str
+    name: str
+    company: str
+    role: str
+    title: str
+    table: str
+    seat: str
+    checkin_code: str
+
+    @property
+    def role_meta(self):
+        return ROLES[self.role]
+
+    @property
+    def seat_label(self):
+        return f"{self.table} · {self.seat}"
+
+
+def load_attendees(path) -> list:
+    rows = []
+    with open(path, encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            rows.append(Attendee(**{k: (v or "").strip() for k, v in row.items()}))
+    if not rows:
+        raise SystemExit(f"no attendees in {path}")
+    return rows
+
+
+def _panel_face(c, x, y, w, h, a, fit_log):
+    """One 200 x 100 mm tent face, drawn with its origin at (x, y)."""
+    c.saveState()
+    c.translate(x, y)
+    c.setFillColor(white)
+    c.rect(0, 0, w, h, stroke=0, fill=1)
+    c.setFillColor(hexcolor(a.role_meta["color"]))
+    c.rect(0, 0, w, mmpt(3), stroke=0, fill=1)
+    c.setFillColor(hexcolor("#E4572E"))
+    c.rect(mmpt(14), mmpt(83.4), mmpt(3.4), mmpt(3.4), stroke=0, fill=1)
+    pdfkit.draw_tracked(c, mmpt(19), mmpt(84), BRAND_CN, 8.5, hexcolor("#1F2A44"),
+                        mmpt(0.5))
+    label = a.role_meta["cn"] + " " + a.role_meta["en"]
+    pdfkit.draw_tracked(c, mmpt(186), mmpt(84), label, 7.5, hexcolor(a.role_meta["color"]),
+                        mmpt(0.6), bold=True, align="right")
+    pdfkit.rule(c, mmpt(14), mmpt(78.5), mmpt(186), mmpt(78.5), hexcolor("#D8CDBA"), 0.6)
+    limit = mmpt(200 - 28)
+    size = fit_size(a.name, limit, 104, 34, bold=True, step=0.5)
+    width = text_width(a.name, size, bold=True)
+    if fit_log is not None:
+        fit_log.append({"piece": "seat", "name": a.name, "chars": name_length(a.name),
+                        "size_pt": round(size, 1), "width_pt": round(width, 1),
+                        "limit_pt": round(limit, 1), "fits": width <= limit})
+    c.setFont(FONT_BOLD, size)
+    c.setFillColor(hexcolor("#1F2A44"))
+    # keep the optical centre of the name on the 55 mm line, then hang the accent
+    # rule and the company line below it with fixed clearances
+    c.drawCentredString(mmpt(100), mmpt(55) - 0.36 * mmpt(size / (72 / 25.4)), a.name)
+    c.setFillColor(hexcolor("#E4572E"))
+    c.rect(mmpt(100) - mmpt(11), mmpt(34.2), mmpt(22), mmpt(0.9), stroke=0, fill=1)
+    company_size = fit_size(a.company, mmpt(172), 11.5, 7.5, bold=False, step=0.5)
+    c.setFont(FONT_FAMILY, company_size)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawCentredString(mmpt(100), mmpt(28), a.company)
+    c.setFont(FONT_FAMILY, 8)
+    c.setFillColor(hexcolor("#1F2A44"))
+    c.drawString(mmpt(14), mmpt(9.5), "席位 " + a.seat_label)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawRightString(mmpt(186), mmpt(9.5), EVENT_CN + " · " + EVENT_DATE)
+    c.restoreState()
+
+
+def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None) -> dict:
+    """Tent imposition: two 200 x 100 mm faces, top face turned 180 degrees."""
+    register_fonts()
+    attendees = list(pages if pages is not None else load_attendees(csv_path))
+    if fit_log is None:
+        fit_log = []
+    trim_w = trim_h = 200.0
+    b = 3.0 if bleed else 0.0
+    page = (mmpt(trim_w + 2 * b), mmpt(trim_h + 2 * b))
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    c = Canvas(str(out), pagesize=page)
+    c.setTitle("会员空间平台 · 席位卡")
+    c.setAuthor("会员空间平台")
+    for a in attendees:
+        if bleed:
+            c.setFillColor(white)
+            c.rect(0, 0, page[0], page[1], stroke=0, fill=1)
+        _panel_face(c, mmpt(b), mmpt(b), mmpt(200), mmpt(100), a, fit_log)
+        c.saveState()
+        c.translate(mmpt(b + 200), mmpt(b + 200))
+        c.rotate(180)
+        _panel_face(c, 0, 0, mmpt(200), mmpt(100), a, None)
+        c.restoreState()
+        if bleed:
+            pdfkit.crop_marks(c, page[0], page[1], mmpt(b))
+        pdfkit.dashed_rule(c, mmpt(b), mmpt(b + 100), mmpt(b + 200), mmpt(b + 100),
+                           hexcolor("#B9AF9D"), 0.4, 3)
+        c.showPage()
+    c.save()
+    return {"path": str(out), "pages": len(attendees), "trim_mm": [trim_w, trim_h],
+            "bleed_mm": b}
+
+def _badge_face(c, a, x, y) -> None:
+    """One 90 x 120 mm badge, origin at the trim corner."""
+    w = mmpt(90)
+    h = mmpt(120)
+    role = a.role_meta
+    c.saveState()
+    c.translate(x, y)
+    c.setFillColor(white)
+    c.rect(0, 0, w, h, stroke=0, fill=1)
+    c.setFillColor(hexcolor(role["color"]))
+    c.rect(0, mmpt(106), w, mmpt(14), stroke=0, fill=1)
+    pdfkit.role_shape(c, mmpt(11), mmpt(113), mmpt(7), role["shape"], white)
+    c.setFont(FONT_BOLD, 12)
+    c.setFillColor(white)
+    c.drawString(mmpt(19), mmpt(110.5), role["cn"])
+    en_x = mmpt(19) + text_width(role["cn"], 12, True) + mmpt(2.2)
+    pdfkit.draw_tracked(c, en_x, mmpt(110.8), role["en"], 8, white, mmpt(0.8))
+    pdfkit.draw_tracked(c, mmpt(8), mmpt(99), BRAND_CN + " · " + EVENT_CN, 6.5,
+                        hexcolor("#6E7480"), mmpt(0.3))
+    pdfkit.rule(c, mmpt(8), mmpt(95.5), mmpt(82), mmpt(95.5), hexcolor("#D8CDBA"), 0.5)
+    limit = mmpt(90 - 16)
+    size = fit_size(a.name, limit, 36, 17, bold=True, step=0.5)
+    c.setFont(FONT_BOLD, size)
+    c.setFillColor(hexcolor("#1F2A44"))
+    c.drawCentredString(mmpt(45), mmpt(74), a.name)
+    c.setFont(FONT_FAMILY, 8)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawCentredString(mmpt(45), mmpt(65), a.title)
+    company_size = fit_size(a.company, mmpt(74), 9.5, 7.0, bold=False, step=0.5)
+    c.setFont(FONT_FAMILY, company_size)
+    c.setFillColor(hexcolor("#1F2A44"))
+    c.drawCentredString(mmpt(45), mmpt(57), a.company)
+    pdfkit.rule(c, mmpt(8), mmpt(49), mmpt(82), mmpt(49), hexcolor("#D8CDBA"), 0.5)
+    c.setFont(FONT_FAMILY, 6.2)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawString(mmpt(8), mmpt(44), "席位 SEAT")
+    c.setFont(FONT_BOLD, 11)
+    c.setFillColor(hexcolor("#1F2A44"))
+    c.drawString(mmpt(8), mmpt(37.5), a.seat_label)
+    c.setFont(FONT_FAMILY, 6.2)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawString(mmpt(8), mmpt(29), "签到码 CHECK-IN")
+    c.setFont(FONT_FAMILY, 5.2)
+    c.setFillColor(hexcolor("#6E7480"))
+    c.drawString(mmpt(8), mmpt(10.5), a.checkin_code)
+    pdfkit.pseudo_qr(c, mmpt(62), mmpt(7.5), mmpt(20), a.checkin_code, hexcolor("#1F2A44"))
+    c.setFillColor(hexcolor(role["color"]))
+    c.rect(mmpt(8), mmpt(3.2), mmpt(2), mmpt(1.2), stroke=0, fill=1)
+    c.setFont(FONT_FAMILY, 5.2)
+    c.drawString(mmpt(11.5), mmpt(2.6), role["cn"] + " " + role["en"] + " · " + BRAND_CN)
+    c.restoreState()
+
+
+def build_badges(csv_path, out_path, bleed=True, pages=None) -> dict:
+    register_fonts()
+    attendees = list(pages if pages is not None else load_attendees(csv_path))
+    trim_w, trim_h = 90.0, 120.0
+    b = 3.0 if bleed else 0.0
+    page = (mmpt(trim_w + 2 * b), mmpt(trim_h + 2 * b))
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    c = Canvas(str(out), pagesize=page)
+    c.setTitle("会员空间平台 · 参会胸牌")
+    c.setAuthor("会员空间平台")
+    for a in attendees:
+        if bleed:
+            c.setFillColor(white)
+            c.rect(0, 0, page[0], page[1], stroke=0, fill=1)
+        _badge_face(c, a, mmpt(b), mmpt(b))
+        if bleed:
+            pdfkit.crop_marks(c, page[0], page[1], mmpt(b))
+        c.showPage()
+    c.save()
+    return {"path": str(out), "pages": len(attendees), "trim_mm": [trim_w, trim_h],
+            "bleed_mm": b}
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="seat cards or badges from a CSV")
+    ap.add_argument("--kind", choices=["seat", "badge"], default="seat")
+    ap.add_argument("--data", default=str(Path(__file__).resolve().parents[1] / "data" /
+                                            "attendees.csv"))
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--no-bleed", action="store_true")
+    args = ap.parse_args(argv)
+    fn = build_seat_cards if args.kind == "seat" else build_badges
+    print(fn(args.data, args.out, bleed=not args.no_bleed))
+
+
+if __name__ == "__main__":
+    main()

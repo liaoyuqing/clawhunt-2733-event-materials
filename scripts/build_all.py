@@ -1,0 +1,224 @@
+"""Build every deliverable from the CSV data source in one run.
+
+usage:
+    python scripts/build_all.py --data data/attendees.csv --theme default
+    python scripts/build_all.py --data data/attendees.csv --theme alt
+
+Both themes are always rendered so the recolour proof is reproducible from a
+single command; --theme selects the deck PDF copied to deck/ as the working one.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import render  # noqa: E402
+from agenda import build_agenda_a5, build_agenda_strip, load_items  # noqa: E402
+from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
+from deck import LAYOUTS, build_deck  # noqa: E402
+from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
+
+SOFFICE = Path("C:/Program Files/LibreOffice/program/soffice.exe")
+
+
+def log(lines, msg):
+    print(msg)
+    lines.append(msg)
+
+
+def convert_pptx(pptx, out_dir, lines):
+    if not SOFFICE.exists():
+        log(lines, "soffice: not found, skipping PDF export for " + pptx.name)
+        return None
+    profile = "file:///C:/temp/lo2733"
+    subprocess.run([str(SOFFICE), "--headless", "--norestore",
+                    "-env:UserInstallation=" + profile, "--convert-to", "pdf",
+                    "--outdir", str(out_dir), str(pptx)], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+    pdf = out_dir / (pptx.stem + ".pdf")
+    log(lines, "pptx->pdf: " + pptx.name + " -> " + pdf.name +
+             (" ok" if pdf.exists() else " MISSING"))
+    return pdf if pdf.exists() else None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="build all event materials")
+    ap.add_argument("--data", default=str(ROOT / "data" / "attendees.csv"))
+    ap.add_argument("--theme", default="default", choices=["default", "alt"])
+    ap.add_argument("--out", default=str(ROOT))
+    args = ap.parse_args(argv)
+
+    out = Path(args.out)
+    lines = []
+    started = datetime.now().isoformat(timespec="seconds")
+    log(lines, "build_all start " + started)
+    log(lines, "data: " + args.data)
+    log(lines, "theme: " + args.theme)
+
+    attendees = load_attendees(args.data)
+    log(lines, "attendees: %d rows, roles: %s" % (
+        len(attendees),
+        {r: sum(1 for a in attendees if a.role == r)
+         for r in ("guest", "member", "staff", "media")}))
+
+    venue = out / "cards" / "venue"
+    badges_dir = out / "cards" / "badges"
+    agenda_dir = out / "cards" / "agenda"
+    sign_dir = out / "cards" / "signage"
+    deck_dir = out / "deck"
+    ev = out / "docs" / "evidence"
+    for d in (venue, badges_dir, agenda_dir, sign_dir, deck_dir, ev, out / "docs" / "checks"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # 1. seat cards, 30 attendees, tent fold, trim + bleed
+    fit_log = []
+    seat = build_seat_cards(args.data, venue / "seat-cards-30-bleed.pdf", bleed=True,
+                            fit_log=fit_log)
+    log(lines, "seat cards: %(pages)d pages, trim %(trim_mm)s mm, bleed %(bleed_mm)s mm" % seat)
+    seat_trim = build_seat_cards(args.data, venue / "seat-cards-30.pdf", bleed=False)
+    log(lines, "seat cards (no bleed): %(pages)d pages" % seat_trim)
+    for row in fit_log:
+        lines.append("  fit: %s (%d chars) -> %.1f pt, width %.1f / limit %.1f, fits=%s" % (
+            row["name"], row["chars"], row["size_pt"], row["width_pt"],
+            row["limit_pt"], row["fits"]))
+
+    # 2. badges, 30 attendees, four roles
+    badge = build_badges(args.data, badges_dir / "badges-30-bleed.pdf", bleed=True)
+    log(lines, "badges: %(pages)d pages, trim %(trim_mm)s mm" % badge)
+    badge_trim = build_badges(args.data, badges_dir / "badges-30.pdf", bleed=False)
+    log(lines, "badges (no bleed): %(pages)d pages" % badge_trim)
+
+    # 3. agenda: A5 + 100 x 210 strip, 3 items and 10 items
+    items = load_items()
+    log(lines, "agenda source items: %d" % len(items))
+    for n in (3, 10):
+        a5 = build_agenda_a5(agenda_dir / ("agenda-a5-%d-items.pdf" % n), n)
+        st = build_agenda_strip(agenda_dir / ("agenda-strip-%d-items.pdf" % n), n)
+        log(lines, "agenda %2d items: A5 %s mm / strip %s mm" % (
+            n, a5["page_mm"], st["page_mm"]))
+
+    # 4. signage, four A4 boards
+    sign = build_signage(sign_dir / "signage-a4.pdf")
+    log(lines, "signage: %(pages)d pages %(page_mm)s mm" % sign)
+
+    # 5. deck, both themes, PDF export
+    decks = {}
+    for theme in ("default", "alt"):
+        info = build_deck(deck_dir, theme)
+        decks[theme] = info
+        log(lines, "deck %s: %d slides, %s" % (theme, info["slides"], info["path"]))
+    pdfs = {}
+    for theme in ("default", "alt"):
+        pdf = convert_pptx(Path(decks[theme]["path"]), deck_dir, lines)
+        if pdf:
+            pdfs[theme] = pdf
+
+    # 6. evidence renders
+    by_role = {}
+    for a in attendees:
+        by_role.setdefault(a.role, a)
+    badge_pages = []
+    for i, a in enumerate(attendees):
+        if by_role.get(a.role) is a:
+            badge_pages.append(i)
+    role_names = {"guest": "嘉宾 GUEST", "member": "会员 MEMBER",
+                  "staff": "工作人员 STAFF", "media": "媒体 PRESS"}
+    shots = []
+    for order, role in enumerate(("guest", "member", "staff", "media")):
+        idx = attendees.index(by_role[role])
+        p = ev / ("badge-%s.png" % role)
+        render.render_page(badges_dir / "badges-30-bleed.pdf", idx, p, dpi=160)
+        shots.append(str(p))
+    render.contact_sheet(shots, ev / "ac1-badge-four-roles.png", cols=4,
+                         caption="AC1 胸牌四类：颜色条 + 文字标签（图形符号辅助）")
+    log(lines, "evidence: ac1-badge-four-roles.png")
+
+    from theme import name_length as _nchars
+    short = next(i for i, a in enumerate(attendees) if _nchars(a.name) == 2)
+    long_ = next(i for i, a in enumerate(attendees) if _nchars(a.name) >= 6)
+    p1 = ev / "seat-2chars.png"
+    p2 = ev / "seat-6chars.png"
+    render.render_page(venue / "seat-cards-30-bleed.pdf", short, p1, dpi=150)
+    render.render_page(venue / "seat-cards-30-bleed.pdf", long_, p2, dpi=150)
+    render.contact_sheet([str(p1), str(p2)], ev / "ac2-seat-name-fit.png", cols=2,
+                         caption=["2 字姓名：%s" % attendees[short].name,
+                                  "6 字姓名：%s" % attendees[long_].name],
+                         caption_size=30)
+    # the tent sheet carries the second face rotated 180 degrees for the fold
+    imp = ev / "seat-tent-imposition.png"
+    render.render_page(venue / "seat-cards-30-bleed.pdf", short, imp, dpi=120)
+    log(lines, "evidence: ac2-seat-name-fit.png, seat-tent-imposition.png")
+
+    a5_3 = ev / "agenda-a5-3.png"
+    a5_10 = ev / "agenda-a5-10.png"
+    st_3 = ev / "agenda-strip-3.png"
+    st_10 = ev / "agenda-strip-10.png"
+    render.render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, a5_3, dpi=150)
+    render.render_page(agenda_dir / "agenda-a5-10-items.pdf", 0, a5_10, dpi=150)
+    render.render_page(agenda_dir / "agenda-strip-3-items.pdf", 0, st_3, dpi=150)
+    render.render_page(agenda_dir / "agenda-strip-10-items.pdf", 0, st_10, dpi=150)
+    render.contact_sheet([str(a5_3), str(a5_10)], ev / "ac4-agenda-a5-3-and-10.png",
+                         cols=2, caption="AC4 议程单 A5：3 项与 10 项")
+    render.contact_sheet([str(st_3), str(st_10)], ev / "ac4-agenda-strip-3-and-10.png",
+                         cols=2, caption="AC4 议程单 100x210 长条：3 项与 10 项")
+    log(lines, "evidence: ac4 agenda sheets")
+
+    sign_shots = [str(ev / ("signage-%d.png" % i)) for i in range(len(SIGNAGE_CARDS))]
+    for i, path in enumerate(sign_shots):
+        render.render_page(sign_dir / "signage-a4.pdf", i, path, dpi=110)
+    render.contact_sheet(sign_shots, ev / "signage-four-boards.png", cols=4,
+                         caption="现场指引台卡 A4 四款")
+    log(lines, "evidence: signage-four-boards.png")
+
+    # 7. nine layouts x two themes
+    theme_shots = {}
+    for theme, pdf in pdfs.items():
+        paths = []
+        for i in range(len(LAYOUTS)):
+            p = ev / ("deck-%s-%02d.png" % (theme, i + 1))
+            render.render_page(pdf, i, p, dpi=110)
+            paths.append(str(p))
+        theme_shots[theme] = paths
+        render.contact_sheet(paths, ev / ("ac3-deck-nine-layouts-%s.png" % theme),
+                             cols=3, caption="AC3 九种版式 · %s 主题" %
+                             ("默认 #1F2A44" if theme == "default" else "换色 #7A1F2B"))
+        log(lines, "evidence: ac3-deck-nine-layouts-%s.png" % theme)
+    names = [name for name, _ in LAYOUTS]
+    pairs = []
+    for i, name in enumerate(names):
+        pairs.append([theme_shots["default"][i], theme_shots["alt"][i]])
+    render.contact_sheet([p for pair in pairs for p in pair],
+                         ev / "ac3-deck-theme-comparison.png", cols=2,
+                         caption="AC3 同一版式两种主题：左 默认 / 右 换色")
+    log(lines, "evidence: ac3-deck-theme-comparison.png")
+
+    manifest = {
+        "built": started,
+        "data": str(args.data),
+        "attendees": len(attendees),
+        "seat_cards": seat,
+        "badges": badge,
+        "signage": sign,
+        "decks": {k: {"slides": v["slides"], "path": v["path"], "size_in": v["size_in"]}
+                  for k, v in decks.items()},
+        "layouts": names,
+    }
+    (out / "docs" / "checks" / "build.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    log(lines, "build_all done")
+    (out / "docs" / "checks" / "build.log").write_text("" if False else "\n".join(lines) + "\n",
+                                                       encoding="utf-8")
+    print("BUILD OK (%d lines logged)" % len(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

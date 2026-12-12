@@ -1,0 +1,54 @@
+build_all start 2026-12-12T10:36:11
+data: data/attendees.csv
+theme: alt
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
+seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+seat cards (no bleed): 30 pages
+  fit: 张伟 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 李娜 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 王磊 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 陈屿舟 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 刘知微 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 黄鹤鸣 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 徐怀瑾 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 何书言 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 郑川 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 冯溪 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 欧阳明月 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
+  fit: 司马长风 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
+  fit: 诸葛清和 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
+  fit: 上官若水 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
+  fit: 买买提·艾力 (5 chars) -> 81.0 pt, width 486.0 / limit 487.6, fits=True
+  fit: 阿依古丽·艾山 (6 chars) -> 69.5 pt, width 486.5 / limit 487.6, fits=True
+  fit: 周岚 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 赵启明 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 孙铭泽 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 唐婉如 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 许砚秋 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 吴桐 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 周予安 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 邵棠 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 沈亦然 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 崔明澈 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 罗一舟 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+  fit: 江照 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 温言 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
+  fit: 林清和 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
+badges: 30 pages, trim [90.0, 120.0] mm
+badges (no bleed): 30 pages
+agenda source items: 10
+agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+signage: 4 pages [210, 297] mm
+deck default: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-default.pptx
+deck alt: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-alt.pptx
+pptx->pdf: member-space-platform-default.pptx -> member-space-platform-default.pdf ok
+pptx->pdf: member-space-platform-alt.pptx -> member-space-platform-alt.pdf ok
+evidence: ac1-badge-four-roles.png
+evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
+evidence: ac4 agenda sheets
+evidence: signage-four-boards.png
+evidence: ac3-deck-nine-layouts-default.png
+evidence: ac3-deck-nine-layouts-alt.png
+evidence: ac3-deck-theme-comparison.png
+build_all done
