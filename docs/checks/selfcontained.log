@@ -6,7 +6,7 @@ SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3
 # exit=0
 
 # script
-# chars=8873 bytes=9571 sha256=ee759d0bb9c020d6a5a4a39bf7733d3bdfdf6654258e7ec1932eb538ea793afa
+# chars=8873 bytes=9572 sha256=f699629b9aaa1f14fdfa7ecc43bbf35943370ce4e1f2126610bc28a76280fc1a
 
 # CID precheck printed in the solution body
 $ python -c "from reportlab.pdfbase.cidfonts import UnicodeCIDFont; UnicodeCIDFont('STSong-Light'); print('CID OK')"

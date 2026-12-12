@@ -1,7 +1,7 @@
 {
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
-  "commit": "8e12e6504e4905a24ad8a31dff4185f98e5e104b",
+  "commit": "d6f0a098f9435503b55450d9fd8fd139e4b555ef",
   "files": 97,
   "pages": {
     "seat_cards": 30,
@@ -22,8 +22,8 @@
   "selfcontained": {
     "script": "scripts/selfcontained.py",
     "chars": 8873,
-    "bytes": 9571,
-    "sha256": "ee759d0bb9c020d6a5a4a39bf7733d3bdfdf6654258e7ec1932eb538ea793afa",
+    "bytes": 9572,
+    "sha256": "f699629b9aaa1f14fdfa7ecc43bbf35943370ce4e1f2126610bc28a76280fc1a",
     "text_ops": "bytes.find linear scan, no re; first text event Tf; >=3 Tj per page; returns page count",
     "agenda": "page 1 = 3 items / 7 Tj, page 2 = 10 items / 21 Tj, for both A5 and 100x210 strip",
     "pptx": "9 slides, sldSz 12192000 x 6858000, primary/secondary/accent on every slide",
