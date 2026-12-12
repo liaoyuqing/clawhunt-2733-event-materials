@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-12T14:58:35",
+  "built": "2026-12-12T15:45:01",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
@@ -38,14 +38,11 @@
     ]
   },
   "fonts": {
-    "regular": "NotoSansSC",
-    "bold": "NotoSansSC-Bold",
-    "mode": "bundled",
-    "source": "bundled",
-    "regular_file": "assets/fonts/NotoSansSC-Regular.ttf",
-    "bold_file": "assets/fonts/NotoSansSC-Bold.ttf"
+    "family": "STSong-Light",
+    "mode": "builtin",
+    "source": "builtin",
+    "files": 0
   },
-  "font_source": "bundled",
   "agenda_range": {
     "a5": "cards/agenda/agenda-range-a5.pdf",
     "strip": "cards/agenda/agenda-range-strip.pdf",
@@ -60,7 +57,7 @@
       10
     ]
   },
-  "pdf_backend": "reportlab",
+  "pdf": "reportlab Nine-layout 16:9 deck as PDF, drawn by reportlab instead of LibreOffice.",
   "pdfs": {
     "default": "deck/member-space-platform-default.pdf",
     "alt": "deck/member-space-platform-alt.pdf"

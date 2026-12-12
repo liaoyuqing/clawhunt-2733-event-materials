@@ -1,5 +1,5 @@
 proof: python=3.11.9 reportlab=4.3.0
-faces: NotoSansSC-Regular.ttf 7699512 B / NotoSansSC-Bold.ttf 7691816 B
+face: STSong-Light (builtin CID, no file)
 seat face: 200.0 x 100.0 mm, name limit 487.559 pt (172.0 mm)
 name=张伟 chars=2 size=104.0 width=208.0 fits=True
 name=李娜 chars=2 size=104.0 width=208.0 fits=True
@@ -34,4 +34,4 @@ name=林清和 chars=3 size=104.0 width=312.0 fits=True
 theme=default primary=#1F2A44 secondary=#E8DCC8 accent=#E4572E tokens=03252b37f1b4201a
 theme=alt primary=#7A1F2B secondary=#E8DCC8 accent=#E4572E tokens=e8542ea305b2be5c
 names=30 fits=30 themes=2
-METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)

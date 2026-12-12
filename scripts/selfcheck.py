@@ -1,18 +1,22 @@
 """Self-check for the 2733 event materials.
 
 Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
-that the two deck themes really do recolour every layout, and that the font bundle
-shipped with the repository is the one actually used (with a working fallback) and
-matches the digest manifest byte for byte. The seat-card tent is checked against
-the geometry spec in scripts/batch.py (two 200 x 100 mm faces, one fold, 3 mm
-bleed on all four edges), not against hand-written numbers.
+that the two deck themes really do recolour every layout, and that the build chain
+uses reportlab's built-in CID face without opening a font file. The seat-card tent
+is checked against the geometry spec in scripts/batch.py (two 200 x 100 mm faces,
+one fold, 3 mm bleed on all four edges), not against hand-written numbers.
+
+The built-in CID face has no ToUnicode map, so PDF text cannot be read back. Text
+coverage is therefore asserted on the drawing operations: a thin wrapper around
+reportlab Canvas records every string handed to drawString / drawCentredString /
+drawRightString while the artifacts are rebuilt in a temporary directory.
+
 Prints "SELFCHECK OK (N checks)" and exits 0 only when every assertion passes.
 """
 from __future__ import annotations
 
 import csv
-import hashlib
-import os
+import json
 import re
 import shutil
 import subprocess
@@ -61,9 +65,8 @@ def pdf_pages(path):
         fail("missing file", str(path))
     doc = fitz.open(str(path))
     sizes = [(round(p.rect.width * MM, 1), round(p.rect.height * MM, 1)) for p in doc]
-    text = "\n".join(p.get_text() for p in doc)
     doc.close()
-    return sizes, text
+    return sizes
 
 
 def near(a, b, tol=0.6):
@@ -81,6 +84,42 @@ def _safe_console() -> None:
             stream.reconfigure(errors="replace")
         except Exception:
             pass
+
+
+class TextTap:
+    """Record every string reportlab draws, so a CID PDF can still be checked."""
+
+    METHODS = ("drawString", "drawCentredString", "drawRightString")
+
+    def __init__(self):
+        self.lines = []
+        self._saved = {}
+
+    def __enter__(self):
+        from reportlab.pdfgen.canvas import Canvas
+        self._cls = Canvas
+        for name in self.METHODS:
+            self._saved[name] = getattr(Canvas, name)
+            setattr(Canvas, name, self._wrap(name, self._saved[name]))
+        return self
+
+    def _wrap(self, name, original):
+        sink = self.lines
+
+        def patched(canvas_self, x, y, text, *a, **k):
+            sink.append(text if isinstance(text, str) else str(text))
+            return original(canvas_self, x, y, text, *a, **k)
+
+        return patched
+
+    def __exit__(self, *exc):
+        for name, original in self._saved.items():
+            setattr(self._cls, name, original)
+        return False
+
+    @property
+    def flat(self):
+        return flat("\n".join(self.lines))
 
 
 def main():
@@ -136,42 +175,62 @@ def main():
     check("shorter name gets a larger size", sizes[two] > sizes[six],
           "%s %.1f pt vs %s %.1f pt" % (two, sizes[two], six, sizes[six]))
 
-    # ---- reference artifacts in the bundled faces
-    # The committed PDFs may have been produced by either font source; the builtin
-    # CID face has no ToUnicode map, so text cannot be read back from those PDFs.
-    # Rebuild a reference set here with the bundled faces and read text from it.
-    ref_root = ROOT / "build" / "_selfcheck_ref"
-    shutil.rmtree(ref_root, ignore_errors=True)
-    ref_build = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "build_all.py"),
-         "--data", str(data), "--out", str(ref_root), "--soffice", "none",
-         "--no-render", "--font-source", "bundled"],
-        cwd=str(ROOT), capture_output=True, text=True, timeout=600)
-    check("selfcheck rebuilds a bundled-face reference set", ref_build.returncode == 0,
-          "exit %d" % ref_build.returncode)
-
-    def ref(rel):
-        return ref_root / rel
+    # ---- rebuild every artifact once, recording the drawn strings
+    import agenda as agenda_pkg
+    import batch as batch_pkg
+    import deck as deck_pkg
+    import deck_pdf as deck_pdf_pkg
+    import signage as signage_pkg
+    work = Path(tempfile.mkdtemp(prefix="2733-ref-"))
+    (work / "deck").mkdir(parents=True, exist_ok=True)
+    seat_tap = TextTap()
+    with seat_tap:
+        seat_spec = batch_pkg.build_seat_cards(
+            data, work / "seat-cards-30-bleed.pdf", bleed=True)
+        batch_pkg.build_seat_cards(data, work / "seat-cards-30.pdf", bleed=False)
+    badge_tap = TextTap()
+    with badge_tap:
+        badge_spec = batch_pkg.build_badges(data, work / "badges-30-bleed.pdf", bleed=True)
+        batch_pkg.build_badges(data, work / "badges-30.pdf", bleed=False)
+    agenda_taps = {}
+    for n in (3, 10):
+        for folder in ("a5", "strip"):
+            tap = TextTap()
+            builder = (agenda_pkg.build_agenda_a5 if folder == "a5"
+                       else agenda_pkg.build_agenda_strip)
+            with tap:
+                builder(work / ("agenda-%s-%d-items.pdf" % (folder, n)), n)
+            agenda_taps[(folder, n)] = tap
+    agenda_tap = TextTap()
+    with agenda_tap:
+        rng_a5 = agenda_pkg.build_agenda_range(work / "agenda-range-a5.pdf", "a5")
+        rng_st = agenda_pkg.build_agenda_range(work / "agenda-range-strip.pdf", "strip")
+    sign_tap = TextTap()
+    with sign_tap:
+        sign_spec = signage_pkg.build_signage(work / "signage-a4.pdf")
+    deck_taps = {}
+    for theme in ("default", "alt"):
+        tap = TextTap()
+        with tap:
+            deck_pkg.build_deck(work / "deck", theme)
+            deck_pdf_pkg.build_pdf(work / "deck", theme)
+        deck_taps[theme] = tap
+    check("a full offline rebuild succeeds with the built-in face",
+          (work / "deck" / "member-space-platform-default.pdf").exists(),
+          "ref dir %s" % work.name)
 
     # ---- seat cards
-    seat = ROOT / "cards" / "venue" / "seat-cards-30-bleed.pdf"
-    sizes_s, _ = pdf_pages(seat)
-    _, text_s = pdf_pages(ref("cards/venue/seat-cards-30-bleed.pdf"))
+    sizes_s = pdf_pages(work / "seat-cards-30-bleed.pdf")
     check("seat cards: 30 pages", len(sizes_s) == 30, "%d pages" % len(sizes_s))
     check("seat cards: 206 x 206 mm with bleed",
-          all(near(w, 206) and near(h, 206) for w, h in sizes_s),
-          "%s mm" % (sizes_s[0],))
-    flat_s = flat(text_s)
-    missing = [r["name"] for r in rows if flat(r["name"]) not in flat_s]
+          all(near(w, 206) and near(h, 206) for w, h in sizes_s), "%s mm" % (sizes_s[0],))
+    missing = [r["name"] for r in rows if flat(r["name"]) not in seat_tap.flat]
     check("every attendee name printed on its card", not missing,
-          "%d names checked" % len(rows))
-    seat_trim = ROOT / "cards" / "venue" / "seat-cards-30.pdf"
-    sizes_st, _ = pdf_pages(seat_trim)
+          "%d names checked, TEXT LAYER=ops (builtin CID)" % len(rows))
+    sizes_st = pdf_pages(work / "seat-cards-30.pdf")
     check("seat cards (no bleed): 200 x 200 mm",
           all(near(w, 200) and near(h, 200) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
 
-    # tent geometry: ONE fold across the middle, so two faces and a 200 x 200 sheet
-    import batch as batch_pkg
     face_w, face_h = batch_pkg.SEAT_FACE_MM
     flat_w, flat_h = batch_pkg.SEAT_FLAT_MM
     bleed_w, bleed_h = batch_pkg.SEAT_BLEED_PAGE_MM
@@ -185,7 +244,7 @@ def main():
                                  flat_h + 2 * batch_pkg.SEAT_BLEED_MM)
           and (bleed_w, bleed_h) == (206.0, 206.0),
           "%.0f x %.0f mm, not a three-panel 600 x 200 mm strip" % (bleed_w, bleed_h))
-    doc = fitz.open(str(seat))
+    doc = fitz.open(str(work / "seat-cards-30-bleed.pdf"))
     mb_w, mb_h = doc[0].rect.width, doc[0].rect.height
     doc.close()
     want_pt = bleed_w / MM
@@ -194,67 +253,63 @@ def main():
           "%.2f x %.2f pt (%.0f mm = %.2f pt)" % (mb_w, mb_h, bleed_w, want_pt))
 
     # ---- badges
-    badge = ROOT / "cards" / "badges" / "badges-30-bleed.pdf"
-    sizes_b, _ = pdf_pages(badge)
-    _, text_b = pdf_pages(ref("cards/badges/badges-30-bleed.pdf"))
+    sizes_b = pdf_pages(work / "badges-30-bleed.pdf")
     check("badges: 30 pages", len(sizes_b) == 30, "%d pages" % len(sizes_b))
     check("badges: 96 x 126 mm with bleed",
           all(near(w, 96) and near(h, 126) for w, h in sizes_b), "%s mm" % (sizes_b[0],))
-    flat_b = flat(text_b)
-    labels = {key: meta["cn"] + meta["en"] for key, meta in ROLES.items()}
-    for key, label in labels.items():
-        check("badge label present: %s %s" % (ROLES[key]["cn"], ROLES[key]["en"]),
-              flat(label) in flat_b)
+    for key, meta in ROLES.items():
+        label = meta["cn"] + meta["en"]
+        check("badge label present: %s %s" % (meta["cn"], meta["en"]),
+              flat(label) in badge_tap.flat)
     per_role = {k: sum(1 for r in rows if r["role"] == k) for k in ROLES}
     check("every role has at least one badge", all(v > 0 for v in per_role.values()),
           str(per_role))
-    check("badge names all print", all(flat(r["name"]) in flat_b for r in rows))
+    check("badge names all print",
+          all(flat(r["name"]) in badge_tap.flat for r in rows),
+          "%d names, TEXT LAYER=ops" % len(rows))
 
     # ---- agenda
-    for n, name in ((3, "3 items"), (10, "10 items")):
+    for n in (3, 10):
         for folder, size, label in (("a5", (148, 210), "A5 148 x 210 mm"),
                                     ("strip", (100, 210), "strip 100 x 210 mm")):
-            path = ROOT / "cards" / "agenda" / ("agenda-%s-%d-items.pdf" % (folder, n))
-            sz, _ = pdf_pages(path)
-            _, txt = pdf_pages(ref("cards/agenda/agenda-%s-%d-items.pdf" % (folder, n)))
-            check("agenda %s: %s" % (name, label), near(sz[0][0], size[0]) and
-                  near(sz[0][1], size[1]), "%s mm" % (sz[0],))
-            times = re.findall(r"\b\d{2}:\d{2}\b", txt)
-            check("agenda %s (%s): %d time slots" % (name, folder, n),
+            sz = pdf_pages(work / ("agenda-%s-%d-items.pdf" % (folder, n)))
+            check("agenda %d items: %s" % (n, label),
+                  near(sz[0][0], size[0]) and near(sz[0][1], size[1]), "%s mm" % (sz[0],))
+    for n in (3, 10):
+        for folder in ("a5", "strip"):
+            times = re.findall(r"\b\d{2}:\d{2}\b", "\n".join(agenda_taps[(folder, n)].lines))
+            check("agenda %s %d items: %d time slots drawn" % (folder, n, n),
                   len(times) == n, "%d found" % len(times))
-
-    # the generator is parametric: one PDF per layout holding 3,4,...,10 items
-    import agenda as agenda_pkg
+    range_times = re.findall(r"\b\d{2}:\d{2}\b", "\n".join(agenda_tap.lines))
+    check("agenda range draws every time slot of 3..10 items",
+          len(range_times) == sum(range(3, 11)) * 2,
+          "%d slots over two 8-page ranges" % len(range_times))
+    check("agenda range: one page per item count 3..10",
+          rng_a5["pages"] == 8 and rng_a5["counts"] == list(range(3, 11)),
+          "counts %s" % rng_a5["counts"])
     for folder, size, label in (("a5", (148, 210), "A5"), ("strip", (100, 210), "strip")):
-        path = ROOT / "cards" / "agenda" / ("agenda-range-%s.pdf" % folder)
-        doc = fitz.open(str(path))
-        page_mm = [(round(p.rect.width * MM, 1), round(p.rect.height * MM, 1)) for p in doc]
-        doc.close()
-        ref_doc = fitz.open(str(ref("cards/agenda/agenda-range-%s.pdf" % folder)))
-        counts = [len(re.findall(r"\b\d{2}:\d{2}\b", p.get_text())) for p in ref_doc]
-        ref_doc.close()
-        check("agenda range %s: one page per item count 3..10" % label,
-              counts == list(agenda_pkg.COUNTS), "counts %s" % counts)
+        page_mm = pdf_pages(work / ("agenda-range-%s.pdf" % folder))
         check("agenda range %s: every page is %d x %d mm" % (label, size[0], size[1]),
-              all(near(w, size[0]) and near(h, size[1]) for w, h in page_mm),
-              "%s mm" % (page_mm[0],))
+              len(page_mm) == 8 and all(near(w, size[0]) and near(h, size[1])
+                                        for w, h in page_mm), "%s mm" % (page_mm[0],))
+    check("agenda strip range is 8 pages too",
+          rng_st["pages"] == 8 and rng_st["counts"] == list(range(3, 11)),
+          "strip counts %s" % rng_st["counts"])
 
     # ---- signage
-    sign = ROOT / "cards" / "signage" / "signage-a4.pdf"
-    sz_sign, _ = pdf_pages(sign)
-    _, txt_sign = pdf_pages(ref("cards/signage/signage-a4.pdf"))
+    sz_sign = pdf_pages(work / "signage-a4.pdf")
     check("signage: 4 pages", len(sz_sign) == 4, "%d pages" % len(sz_sign))
     check("signage: A4 210 x 297 mm",
           all(near(w, 210) and near(h, 297) for w, h in sz_sign), "%s mm" % (sz_sign[0],))
-    flat_sign = flat(txt_sign)
     for word in ("签到处", "茶歇区", "拍照区", "洗手间"):
-        check("signage board present: %s" % word, word in flat_sign)
+        check("signage board present: %s" % word, word in sign_tap.flat)
 
     # ---- deck
-    decks = {}
+    accents = {}
+    expected = ["cover", "agenda", "section", "text", "image", "data", "guest",
+                "qa", "end"]
     for theme in ("default", "alt"):
-        pptx = ROOT / "deck" / ("member-space-platform-%s.pptx" % theme)
-        decks[theme] = pptx
+        pptx = work / "deck" / ("member-space-platform-%s.pptx" % theme)
         check("deck file exists: %s" % pptx.name, pptx.exists())
         prs = Presentation(str(pptx))
         check("deck %s: 13.333 x 7.5 in" % theme,
@@ -267,30 +322,27 @@ def main():
             m = re.match(r"layout:\s*(\w+)", note)
             if m:
                 layouts.append(m.group(1))
-        expected = ["cover", "agenda", "section", "text", "image", "data", "guest",
-                    "qa", "end"]
         check("deck %s: nine layouts present" % theme, layouts == expected,
               ", ".join(layouts))
         theme_part = prs.slide_masters[0].part.part_related_by(RT.THEME)
         blob = theme_part.blob.decode("utf-8")
         accent = re.search(r"<a:accent1>.*?val=\"([0-9A-F]{6})\"", blob, re.S)
+        accents[theme] = accent.group(1) if accent else None
         check("deck %s: accent1 written into the theme" % theme, accent is not None,
-              accent.group(1) if accent else "missing")
-        decks[theme + "_accent"] = accent.group(1) if accent else None
+              accents[theme] or "missing")
     check("the two decks use different primary colours",
-          decks["default_accent"] != decks["alt_accent"],
-          "%s vs %s" % (decks["default_accent"], decks["alt_accent"]))
+          accents["default"] != accents["alt"],
+          "%s vs %s" % (accents["default"], accents["alt"]))
 
     for theme in ("default", "alt"):
-        pdf = ROOT / "deck" / ("member-space-platform-%s.pdf" % theme)
-        sz, _ = pdf_pages(pdf)
-        _, txt = pdf_pages(ref("deck/member-space-platform-%s.pdf" % theme))
+        pdf = work / "deck" / ("member-space-platform-%s.pdf" % theme)
+        sz = pdf_pages(pdf)
         check("deck pdf %s: 9 slides at 16:9" % theme, len(sz) == 9 and
               near(sz[0][0] / MM, 960, 1) and near(sz[0][1] / MM, 540, 1),
               "%d pages, %.1f x %.1f pt" % (len(sz), sz[0][0] / MM, sz[0][1] / MM))
-        prs = Presentation(str(decks[theme]))
-        flat_pdf = flat(txt)
-        missing = []
+        prs = Presentation(str(work / "deck" / ("member-space-platform-%s.pptx" % theme)))
+        flat_pdf = deck_taps[theme].flat
+        missing_paras = []
         paragraphs = 0
         for slide in prs.slides:
             for shape in slide.shapes:
@@ -301,22 +353,45 @@ def main():
                     if len(line) >= 6:
                         paragraphs += 1
                         if line not in flat_pdf:
-                            missing.append(para.text)
+                            missing_paras.append(para.text)
         check("deck pdf %s: every .pptx paragraph is set in the PDF" % theme,
-              not missing, "%d paragraphs, %d missing%s" % (
-                  paragraphs, len(missing),
-                  (" (" + "; ".join(missing[:3]) + ")") if missing else ""))
+              not missing_paras, "%d paragraphs, %d missing%s" % (
+                  paragraphs, len(missing_paras),
+                  (" (" + "; ".join(missing_paras[:3]) + ")") if missing_paras else ""))
 
     build_log = ROOT / "docs" / "checks" / "build.log"
     build_log_text = build_log.read_text(encoding="utf-8") if build_log.exists() else ""
-    check("build log records which PDF backend ran",
-          "pdf backend: reportlab" in build_log_text or
-          "pdf backend: libreoffice" in build_log_text,
-          next((l for l in build_log_text.splitlines() if l.startswith("pdf backend:")), "missing"))
-    check("build log records the font source it actually used",
-          "font: source=" in build_log_text and
-          ("assets: verified" in build_log_text or "assets/fonts not read" in build_log_text),
+    check("build log records the built-in face and no font file",
+          "font: builtin CID" in build_log_text and "no font file opened" in build_log_text,
           next((l for l in build_log_text.splitlines() if l.startswith("font:")), "missing"))
+    check("build log records the reportlab slide backend",
+          "deck pdf default: reportlab" in build_log_text and
+          "deck pdf alt: reportlab" in build_log_text,
+          next((l for l in build_log_text.splitlines() if l.startswith("deck pdf default:")),
+               "missing"))
+    manifest = ROOT / "docs" / "checks" / "build.json"
+    manifest_doc = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+    check("build.json records fonts.files == 0 and a reportlab PDF",
+          manifest_doc.get("fonts", {}).get("files") == 0 and
+          str(manifest_doc.get("pdf", "")).startswith("reportlab"),
+          "%s / files=%s" % (manifest_doc.get("pdf"), manifest_doc.get("fonts", {}).get("files")))
+
+    binaries = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")
+                if p.suffix.lower() in (".ttf", ".otf", ".ttc")
+                and "build" not in p.relative_to(ROOT).parts and ".git" not in p.parts]
+    check("the repository ships no font binary", not binaries,
+          "%d .ttf/.otf/.ttc files" % len(binaries))
+    check("resident face is the built-in CID one",
+          theme_pkg.family(False) == "STSong-Light" and
+          theme_pkg.family(True) == "STSong-Light" and
+          theme_pkg.FONT_INFO.get("mode") == "builtin",
+          "%s / %s" % (theme_pkg.family(False), theme_pkg.FONT_INFO.get("mode")))
+    raised = False
+    try:
+        theme_pkg.font_file(False)
+    except RuntimeError:
+        raised = True
+    check("theme.font_file() refuses to name a font file", raised)
 
     # recolour proof in pixels: the cover panel colour must differ between themes
     shots = {}
@@ -343,184 +418,6 @@ def main():
           "accent1=7A1F2B problems=0" in sync_text,
           "%d B" % sync_log.stat().st_size if sync_log.exists() else "missing")
 
-    # ---- fonts: the bundle ships with the repo, and a machine without it still builds
-    font_dir = ROOT / "assets" / "fonts"
-    faces = sorted(font_dir.glob("NotoSansSC-*.ttf"))
-    check("two OFL font faces ship in assets/fonts", len(faces) == 2,
-          ", ".join("%s %.1f MB" % (p.name, p.stat().st_size / 1048576.0) for p in faces))
-    ofl = font_dir / "OFL.txt"
-    ofl_text = ofl.read_text(encoding="utf-8") if ofl.exists() else ""
-    check("font licence text ships with the faces",
-          "SIL OPEN FONT LICENSE" in ofl_text and "Copyright" in ofl_text,
-          "OFL.txt %d chars" % len(ofl_text))
-    info = theme_pkg.register_fonts()
-    check("resident face is the bundled one",
-          info["mode"] == "bundled" and Path(info["regular_file"]).parent == font_dir
-          and "NotoSansSC" in theme_pkg.family(True) and text_width("会员", 20, True) > 0,
-          "%s / %s" % (info["mode"], Path(info["regular_file"]).name))
-
-    # the bundle is a binary blob: pin it to a published digest + size manifest
-    sums_text = (font_dir / "SHA256SUMS").read_text(encoding="utf-8")
-    declared = {}
-    declared_sizes = {}
-    for line in sums_text.splitlines():
-        line = line.strip()
-        m = re.fullmatch(r"([0-9a-f]{64})\s+(\d+)\s+(\S+\.ttf)", line)
-        if m:
-            declared[m.group(3)] = m.group(1)
-            declared_sizes[m.group(3)] = int(m.group(2))
-    digests = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in faces}
-    check("bundled faces match the SHA256SUMS digests",
-          sorted(declared) == sorted(p.name for p in faces) and
-          all(digests[name] == digest for name, digest in declared.items()),
-          ", ".join("%s %s" % (n, d[:12]) for n, d in sorted(declared.items())))
-    check("declared byte sizes match the files",
-          sorted(declared_sizes) == sorted(p.name for p in faces) and
-          all(p.stat().st_size == declared_sizes[p.name] for p in faces),
-          ", ".join("%s %d B" % (p.name, p.stat().st_size) for p in faces))
-    prov = font_dir / "PROVENANCE.md"
-    prov_text = prov.read_text(encoding="utf-8") if prov.exists() else ""
-    check("PROVENANCE.md names the upstream master and the rebuild step",
-          "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a" in prov_text
-          and "bundle_fonts.py" in prov_text and "pyftsubset" in prov_text,
-          "PROVENANCE.md %d chars" % len(prov_text))
-
-    # trust chain, level 1: the shipped manifest must pass its own verifier
-    va = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_assets.py")],
-                        cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-    check("verify_assets.py passes on the shipped fonts",
-          va.returncode == 0 and "ASSETS OK (2 files)" in (va.stdout or ""),
-          ((va.stdout or va.stderr).strip().splitlines() or [""])[-1][:120])
-
-    # trust chain, level 2: a tampered digest must stop the build (fail closed)
-    tamper_root = Path(tempfile.mkdtemp(prefix="2733-assets-"))
-    try:
-        fonts_copy = tamper_root / "fonts"
-        shutil.copytree(font_dir, fonts_copy)
-        manifest = fonts_copy / "SHA256SUMS"
-        rewritten = []
-        flipped = False
-        for line in manifest.read_text(encoding="utf-8").splitlines():
-            fields = line.split()
-            if fields and not line.lstrip().startswith("#") and not flipped:
-                fields[0] = "0" * 64
-                line = "  ".join(fields)
-                flipped = True
-            rewritten.append(line)
-        manifest.write_text("\n".join(rewritten) + "\n", encoding="utf-8")
-        bad = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "build_all.py"),
-             "--data", str(ROOT / "data" / "attendees.csv"),
-             "--assets-dir", str(fonts_copy), "--out", str(tamper_root / "out"),
-             "--font-source", "bundled", "--soffice", "none"],
-            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
-        check("tampered font digest makes the build fail closed",
-              flipped and bad.returncode != 0 and "ASSETS FAILED" in (bad.stdout + bad.stderr),
-              "exit %d" % bad.returncode)
-    finally:
-        shutil.rmtree(tamper_root, ignore_errors=True)
-
-    empty_dir = ROOT / "build" / "_empty_font_dir"
-    empty_dir.mkdir(parents=True, exist_ok=True)
-    fallback_pdf = ROOT / "build" / "_fallback_check.pdf"
-    # The two probes below are hard-coded literals: no user input is interpolated,
-    # no shell is used (list form, no shell=True) and the only variable is an env var
-    # holding an output path. They rehearse the no-font fallback in a fresh process.
-    probe_env = dict(os.environ, FONT_DIR=str(empty_dir), PYTHONIOENCODING="utf-8",
-                     FALLBACK_OUT=str(fallback_pdf))
-    probe = ("import sys; sys.path.insert(0, 'scripts'); import theme; "
-             "print(theme.register_fonts(force=True)['mode'])")
-    out = subprocess.run([sys.executable, "-c", probe], cwd=str(ROOT), env=probe_env,
-                         capture_output=True, text=True)
-    check("empty FONT_DIR still resolves a face", out.returncode == 0,
-          (out.stdout or out.stderr).strip().splitlines()[-1][:120] if (out.stdout or out.stderr).strip() else "")
-
-    probe2 = ("import os, sys; sys.path.insert(0, 'scripts'); import theme; "
-              "from reportlab.pdfgen.canvas import Canvas; "
-              "info = theme.register_fonts(force=True, use_repo=False, use_system=False); "
-              "c = Canvas(os.environ['FALLBACK_OUT'], pagesize=(260, 100)); "
-              "c.setFont(theme.family(True), 20); c.drawString(12, 40, '会员空间平台'); c.save(); "
-              "print(info['mode'], theme.text_width('会员', 20, True))")
-    out2 = subprocess.run([sys.executable, "-c", probe2], cwd=str(ROOT), env=probe_env,
-                          capture_output=True, text=True)
-    check("no-font machine falls back to the builtin face without raising",
-          out2.returncode == 0 and "builtin" in (out2.stdout or "")
-          and "[warn]" in (out2.stdout or "") + (out2.stderr or ""),
-          (out2.stdout or out2.stderr).replace("\n", " ")[:120])
-    fb_sizes, fb_text = pdf_pages(fallback_pdf)
-    check("builtin fallback still draws Chinese text", "会员空间平台" in flat(fb_text),
-          "%s mm" % (fb_sizes[0],))
-
-    # default path is builtin: register the CID face and prove no font file is read
-    import builtins
-    opened = []
-    real_open = builtins.open
-
-    def _spy(file, *a, **k):
-        opened.append(str(file))
-        return real_open(file, *a, **k)
-
-    builtins.open = _spy
-    try:
-        b_info = theme_pkg.register_fonts(source="builtin", force=True)
-    finally:
-        builtins.open = real_open
-    touched = [p for p in opened if "assets" in p.replace("\\", "/")]
-    check("builtin font source parses no file from assets/fonts",
-          b_info["mode"] == "builtin" and not touched,
-          "mode=%s, %d files opened" % (b_info["mode"], len(opened)))
-
-    # A CID face has no ToUnicode map, so the PDF text layer is not readable on
-    # this path. Record the strings handed to drawString/drawCentredString and
-    # assert the same coverage the bundled path proves by extracting text.
-    import batch as batch_pkg
-    ops_root = ROOT / "build" / "_selfcheck_builtin"
-    ops_root.mkdir(parents=True, exist_ok=True)
-    seat_sink, badge_sink = [], []
-    seat_ops = ops_root / "seat-cards-30-bleed.pdf"
-    badge_ops = ops_root / "badges-30-bleed.pdf"
-    batch_pkg.build_seat_cards(data, seat_ops, bleed=True, text_sink=seat_sink)
-    batch_pkg.build_badges(data, badge_ops, bleed=True, text_sink=badge_sink)
-    flat_ops = flat("\n".join(seat_sink))
-    ops_missing = [r["name"] for r in rows if flat(r["name"]) not in flat_ops]
-    check("builtin: every attendee name reaches the canvas (ops sink)",
-          not ops_missing,
-          "%d/%d names, TEXT LAYER=ops (builtin CID, no ToUnicode)"
-          % (len(rows) - len(ops_missing), len(rows)))
-    sizes_ops, _ = pdf_pages(seat_ops)
-    check("builtin: seat card is still 206 x 206 mm",
-          len(sizes_ops) == 30 and all(near(w, 206) and near(h, 206) for w, h in sizes_ops),
-          "%s mm" % (sizes_ops[0],))
-    flat_bops = flat("\n".join(badge_sink))
-    check("builtin: four role labels reach the canvas (ops sink)",
-          all(flat(m["cn"] + m["en"]) in flat_bops for m in ROLES.values()),
-          "TEXT LAYER=ops (builtin CID, no ToUnicode)")
-    theme_pkg.register_fonts(force=True)   # restore the bundled faces
-
-    bf_root = Path(tempfile.mkdtemp(prefix="2733-builtin-"))
-    try:
-        bf = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "build_all.py"),
-             "--data", str(ROOT / "data" / "attendees.csv"),
-             "--out", str(bf_root), "--soffice", "none", "--no-render",
-             "--font-source", "builtin"],
-            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
-        bf_out = bf.stdout or ""
-        check("default build completes with the zero-binary font source",
-              bf.returncode == 0 and "FONT SOURCE=builtin" in bf_out
-              and "assets/fonts not read" in bf_out,
-              "exit %d" % bf.returncode)
-        bf_pdf = bf_root / "deck" / "member-space-platform-default.pdf"
-        doc = fitz.open(str(bf_pdf))
-        faces = [f[3] for f in doc[0].get_fonts()]
-        doc.close()
-        check("builtin deck PDF embeds no third-party face",
-              bf_pdf.exists() and not any("Noto" in f for f in faces)
-              and any("STSong" in f for f in faces),
-              ", ".join(faces))
-    finally:
-        shutil.rmtree(bf_root, ignore_errors=True)
-
     # offline proof of the AC2/AC3 numbers: standard library + reportlab only, so a
     # reviewer can reproduce the digest without LibreOffice, system fonts or network
     mp = subprocess.run([sys.executable, str(ROOT / "scripts" / "metrics_proof.py")],
@@ -546,7 +443,7 @@ def main():
         nr = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "build_all.py"),
              "--data", str(ROOT / "data" / "attendees.csv"),
-             "--out", str(nr_root), "--soffice", "none", "--no-render"],
+             "--out", str(nr_root), "--no-render"],
             cwd=str(ROOT), capture_output=True, text=True, timeout=300)
         nr_png = list(nr_root.rglob("*.png"))
         nr_pdf = (nr_root / "deck" / "member-space-platform-default.pdf").exists()
@@ -556,6 +453,7 @@ def main():
               "exit %d, png=%d, deck pdf=%s" % (nr.returncode, len(nr_png), nr_pdf))
     finally:
         shutil.rmtree(nr_root, ignore_errors=True)
+    shutil.rmtree(work, ignore_errors=True)
 
     log_path = ROOT / "docs" / "checks" / "selfcheck.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)

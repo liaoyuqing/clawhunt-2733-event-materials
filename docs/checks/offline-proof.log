@@ -1,51 +1,49 @@
-# offline proof, 2026-12-12, repo root, no network, no LibreOffice, no system font
-# python 3.11 / reportlab / python-pptx only (pip install -r requirements.txt)
-# Two independent paths, neither one depends on the other:
-#   A = default (builtin CID face, parses no third-party binary)
-#   B = explicit opt-in (shipped Noto Sans SC subsets, sha256 fail-closed first)
+# offline proof, 2026-12-12, repository root, no network, no office suite,
+# no system font. python 3.11.9 / reportlab 4.3.0.
+# Files read: data/ and scripts/ only. No .ttf/.otf/.ttc is opened anywhere in
+# the chain: every PDF is set in reportlab's built-in CID face STSong-Light, so
+# the build parses no font binary and starts no external program.
 
-## A. default path (builtin)
-$ python -m pip install -r requirements.txt
-Requirement already satisfied (all entries in requirements.txt)
-requirements install exit=0
-# files read: installed wheels only (reportlab ships the STSong-Light CID face)
-
-$ python scripts/build_all.py --data data/attendees.csv --soffice none
-font: source=builtin mode=builtin regular=- bold=-
-FONT SOURCE=builtin (no third-party binary parsed)
-[skip] assets/fonts not read (FONT SOURCE=builtin)
-BUILD OK (63 lines logged)
-BUILD exit=0
-# files read: data/, scripts/, assets/fonts never opened (builtin source)
+## the single build path (built-in CID face)
+$ python scripts/build_all.py --data data/attendees.csv
+build_all start 2026-12-12T15:45:01
+data: data/attendees.csv
+theme: default
+font: builtin CID STSong-Light (no font file opened)
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
+seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+seat cards (no bleed): 30 pages
+badges: 30 pages, trim [90.0, 120.0] mm
+badges (no bleed): 30 pages
+agenda source items: 10
+agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
+signage: 4 pages [210, 297] mm
+deck default: 9 slides, member-space-platform-default.pptx
+deck alt: 9 slides, member-space-platform-alt.pptx
+deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf default: 9 pages on disk
+deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf alt: 9 pages on disk
+deck colour sync: ok
+evidence: ac1-badge-four-roles.png
+evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
+evidence: ac4 agenda sheets, agenda range 3..10
+evidence: font-check.png (builtin CID STSong-Light)
+evidence: signage-four-boards.png
+evidence: ac3-deck-nine-layouts-default.png
+evidence: ac3-deck-nine-layouts-alt.png
+evidence: ac3-deck-theme-comparison.png
+build_all done
+BUILD OK (60 lines logged)
+# exit=0
+# (the 30 per-name fit lines are in docs/checks/build.log, all fits=True)
 
 $ python scripts/selfcheck.py
-SELFCHECK OK (85 checks)
-SELFCHECK exit=0
-
-## B. opt-in high fidelity path (bundled)
-$ python scripts/verify_assets.py
-ok NotoSansSC-Regular.ttf  7699512 bytes
-ok NotoSansSC-Bold.ttf  7691816 bytes
-ASSETS OK (2 files)
-ASSETS exit=0
-
-$ python scripts/build_all.py --data data/attendees.csv --soffice none --font-source bundled
-font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
-assets: verified (2 fonts)
-BUILD OK (62 lines logged)
-BUILD exit=0   # committed docs/checks/build.log is this run
-# files read: assets/fonts/*.ttf only, each digest checked against SHA256SUMS before drawing
-
-$ python scripts/selfcheck.py
-SELFCHECK OK (85 checks)
-SELFCHECK exit=0
-
-## extra offline proofs (run under either path)
-$ python scripts/crosscheck_deck.py
-default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
-alt: slides=9 pdf_pages=9 accent1=7A1F2B problems=0
-DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
-CROSSCHECK exit=0
-$ python scripts/metrics_proof.py
-METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)
-METRICS exit=0
+# rebuilds every artifact in a temp dir, records the strings handed to the
+# canvas (the CID face has no ToUnicode map), then asserts geometry, page
+# counts, 30 names, four role labels, agenda rows 3..10, nine layouts in both
+# themes, the PPTX/PDF colour sync and the metrics digest.
+SELFCHECK OK (73 checks)
+# exit=0

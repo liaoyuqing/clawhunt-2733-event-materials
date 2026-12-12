@@ -1,9 +1,8 @@
-build_all start 2026-12-12T14:58:35
+build_all start 2026-12-12T15:45:01
 data: data/attendees.csv
 theme: default
-font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
-assets: verified (2 fonts)
-attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
+font: builtin CID STSong-Light (no font file opened)
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
   fit: 张伟 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
@@ -43,18 +42,17 @@ agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
 agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
 agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
 signage: 4 pages [210, 297] mm
-deck default: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-default.pptx
-deck alt: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-alt.pptx
-pdf backend: reportlab (soffice=absent)
+deck default: 9 slides, member-space-platform-default.pptx
+deck alt: 9 slides, member-space-platform-alt.pptx
 deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-deck pdf default: 9 pages
+deck pdf default: 9 pages on disk
 deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-deck pdf alt: 9 pages
+deck pdf alt: 9 pages on disk
 deck colour sync: ok
 evidence: ac1-badge-four-roles.png
 evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
 evidence: ac4 agenda sheets, agenda range 3..10
-evidence: font-check.png (bundled)
+evidence: font-check.png (builtin CID STSong-Light)
 evidence: signage-four-boards.png
 evidence: ac3-deck-nine-layouts-default.png
 evidence: ac3-deck-nine-layouts-alt.png

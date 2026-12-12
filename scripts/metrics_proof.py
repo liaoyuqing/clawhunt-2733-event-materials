@@ -1,25 +1,24 @@
 """Deterministic, offline proof of the layout numbers behind AC2 and AC3.
 
 This script is deliberately small: it uses only the Python standard library plus
-reportlab (already required to draw the PDFs) and the two font faces that ship in
-assets/fonts. It never imports PyMuPDF, never starts LibreOffice, never reads a
-system font and never touches the network. Given the same repository it prints
-the same sha256 on any machine, so a reviewer can reproduce the font-fitting and
-theme numbers without trusting any log in this repository.
+reportlab (already required to draw the PDFs) and the CID face reportlab ships
+with itself. It never imports PyMuPDF, never starts LibreOffice, never reads a
+font file from disk and never touches the network. Given the same repository it
+prints the same sha256 on any machine, so a reviewer can reproduce the name
+fitting and the theme numbers without trusting any log in this repository.
 
 It renders nothing. It measures: every attendee name is passed through the same
 text_width / fit_size helpers that batch.py uses for the seat cards, and each
 theme palette is hashed token by token together with its key colour values.
 
 Prints "METRICS PROOF OK (names=30, fits=30, themes=2, sha256=<hex>)" and writes
-docs/checks/metrics-proof.log. Exits 1 if a name would overflow, if the bundled
-faces are not the ones used, or if two independent runs disagree.
+docs/checks/metrics-proof.log. Exits 1 if a name would overflow, if anything
+other than the built-in face is in use, or if two independent runs disagree.
 """
 from __future__ import annotations
 
 import csv
 import hashlib
-import os
 import sys
 from pathlib import Path
 
@@ -39,21 +38,16 @@ LOG_PATH = ROOT / "docs" / "checks" / "metrics-proof.log"
 
 def measure() -> list:
     """Return the canonical proof lines for the current checkout."""
-    # the proof must not depend on an ambient font override, otherwise the same
-    # repository could print two different digests on two machines
-    os.environ.pop("FONT_DIR", None)
-    info = theme.register_fonts(force=True, use_repo=True, use_system=False)
-    if info["mode"] != "bundled":
-        print("METRICS PROOF FAILED: bundled faces not used (mode=%s)" % info["mode"])
+    info = theme.register_fonts(force=True)
+    if info["mode"] != "builtin":
+        print("METRICS PROOF FAILED: built-in face not used (mode=%s)" % info["mode"])
         raise SystemExit(1)
 
     rows = list(csv.DictReader(
         (ROOT / "data" / "attendees.csv").read_text(encoding="utf-8-sig").splitlines()))
     lines = [
         "proof: python=%s reportlab=%s" % (sys.version.split()[0], _reportlab_version()),
-        "faces: %s %d B / %s %d B" % (
-            Path(info["regular_file"]).name, Path(info["regular_file"]).stat().st_size,
-            Path(info["bold_file"]).name, Path(info["bold_file"]).stat().st_size),
+        "face: %s (builtin CID, no file)" % info["regular"],
         "seat face: %.1f x %.1f mm, name limit %.3f pt (%.1f mm)" % (
             FACE_MM[0], FACE_MM[1], LIMIT_PT, LIMIT_PT * 25.4 / 72.0),
     ]

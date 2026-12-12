@@ -7,18 +7,16 @@ usage:
 Both themes are always rendered so the recolour proof is reproducible from a
 single command; --theme selects the deck PDF copied to deck/ as the working one.
 
-The slide PDF is drawn by scripts/deck_pdf.py with reportlab, from the very same
-layout constants the .pptx is built from, so a machine with only
-`pip install -r requirements.txt` reproduces every deliverable. LibreOffice is
-optional: pass --pdf-backend=libreoffice to cross-check the .pptx page count.
+The build chain is python-pptx + reportlab only. Text is set in reportlab's
+built-in CID face STSong-Light: no font binary is shipped, opened or parsed, and
+no external program is started. The slide PDF is drawn by scripts/deck_pdf.py
+from the same layout constants the .pptx is built from.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import shutil
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -31,48 +29,12 @@ from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
 import deck_pdf  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
-from theme import NAME_MAX, NAME_MIN, register_fonts  # noqa: E402
-from verify_assets import AssetError, verify as verify_assets  # noqa: E402
-
-SOFFICE_CANDIDATES = (
-    Path("C:/Program Files/LibreOffice/program/soffice.exe"),
-    Path("C:/Program Files (x86)/LibreOffice/program/soffice.exe"),
-    Path("/usr/bin/soffice"),
-    Path("/usr/local/bin/soffice"),
-    Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
-)
-
-
-def find_soffice(explicit=""):
-    """Explicit path wins; "none" forces the no-LibreOffice path for rehearsal."""
-    if explicit.lower() == "none":
-        return None
-    if explicit:
-        return Path(explicit) if Path(explicit).is_file() else None
-    for cand in SOFFICE_CANDIDATES:
-        if cand.is_file():
-            return cand
-    which = shutil.which("soffice") or shutil.which("libreoffice")
-    return Path(which) if which else None
+from theme import FONT_BUILTIN, NAME_MAX, NAME_MIN, register_fonts  # noqa: E402
 
 
 def log(lines, msg):
     print(msg)
     lines.append(msg)
-
-
-def convert_pptx(pptx, out_dir, lines, soffice):
-    if soffice is None:
-        return None
-    profile = "file:///C:/temp/lo2733"
-    subprocess.run([str(soffice), "--headless", "--norestore",
-                    "-env:UserInstallation=" + profile, "--convert-to", "pdf",
-                    "--outdir", str(out_dir), str(pptx)], check=False,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
-    pdf = out_dir / (pptx.stem + ".pdf")
-    log(lines, "pptx->pdf: " + pptx.name + " -> " + pdf.name +
-             (" ok" if pdf.exists() else " MISSING"))
-    return pdf if pdf.exists() else None
 
 
 def _pdf_pages(path):
@@ -100,25 +62,9 @@ def main(argv=None):
     ap.add_argument("--data", default=str(ROOT / "data" / "attendees.csv"))
     ap.add_argument("--theme", default="default", choices=["default", "alt"])
     ap.add_argument("--out", default=str(ROOT))
-    ap.add_argument("--pdf-backend", default="reportlab",
-                    choices=["reportlab", "libreoffice"],
-                    help="reportlab draws the slide PDF (default); "
-                         "libreoffice converts the .pptx as a cross-check")
-    ap.add_argument("--soffice", default="",
-                    help="path to soffice, or 'none' to rehearse without LibreOffice")
-    ap.add_argument("--assets-dir", default=str(ROOT / "assets" / "fonts"),
-                    help="directory whose SHA256SUMS pins the bundled font files")
-    ap.add_argument("--skip-asset-verify", action="store_true",
-                    help="development only: skip the fail-closed font digest check")
     ap.add_argument("--no-render", action="store_true",
                     help="skip the PNG evidence sheets (PyMuPDF is an optional, "
                          "evidence-only dependency; SKIP_RENDER=1 does the same)")
-    ap.add_argument("--font-source", default="builtin", choices=["builtin", "bundled"],
-                    help="builtin (default) registers reportlab's CID face and parses "
-                         "no third-party font binary; bundled opts in to the pinned "
-                         "Noto Sans SC faces in assets/fonts")
-    ap.add_argument("--require-bundled-font", action="store_true",
-                    help="fail instead of warning when --font-source=bundled is unusable")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -127,37 +73,14 @@ def main(argv=None):
     log(lines, "build_all start " + started)
     log(lines, "data: " + args.data)
     log(lines, "theme: " + args.theme)
-    fonts = register_fonts(source=args.font_source, force=True)
-    log(lines, "font: source=%s mode=%s regular=%s bold=%s" % (
-        args.font_source, fonts["mode"],
-        Path(fonts["regular_file"]).name or "-",
-        Path(fonts["bold_file"]).name or "-"))
-    if fonts["mode"] == "builtin":
-        log(lines, "FONT SOURCE=builtin (no third-party binary parsed)")
-    elif args.require_bundled_font and fonts["mode"] != "bundled":
-        print("FONTS FAILED: --require-bundled-font but mode=%s" % fonts["mode"])
-        return 1
-
-    # fail closed before drawing anything: the fonts on disk must be the ones
-    # the manifest pins, so a swapped binary can never end up in a PDF
-    if args.font_source == "builtin":
-        log(lines, "[skip] assets/fonts not read (FONT SOURCE=builtin)")
-    elif args.skip_asset_verify:
-        log(lines, "assets: verification skipped (--skip-asset-verify)")
-    else:
-        try:
-            astats = verify_assets(args.assets_dir)
-        except AssetError as exc:
-            print("ASSETS FAILED")
-            print(str(exc))
-            return 1
-        log(lines, "assets: verified (%d fonts)" % astats["files"])
+    fonts = register_fonts(force=True)
+    log(lines, "font: builtin CID %s (no font file opened)" % fonts["regular"])
 
     attendees = load_attendees(args.data)
-    log(lines, "attendees: %d rows, roles: %s" % (
+    log(lines, "attendees: %d rows, roles: %s, name rule: %d-%d code points" % (
         len(attendees),
         {r: sum(1 for a in attendees if a.role == r)
-         for r in ("guest", "member", "staff", "media")}))
+         for r in ("guest", "member", "staff", "media")}, NAME_MIN, NAME_MAX))
 
     venue = out / "cards" / "venue"
     badges_dir = out / "cards" / "badges"
@@ -204,30 +127,20 @@ def main(argv=None):
     sign = build_signage(sign_dir / "signage-a4.pdf")
     log(lines, "signage: %(pages)d pages %(page_mm)s mm" % sign)
 
-    # 5. deck, both themes, PDF export
+    # 5. deck, both themes, PDF export by reportlab
     decks = {}
     for theme in ("default", "alt"):
         info = build_deck(deck_dir, theme)
         decks[theme] = info
-        log(lines, "deck %s: %d slides, %s" % (theme, info["slides"], info["path"]))
-    backend = args.pdf_backend
-    soffice = find_soffice(args.soffice)
-    log(lines, "pdf backend: %s (soffice=%s)" % (backend, soffice or "absent"))
+        log(lines, "deck %s: %d slides, %s" % (theme, info["slides"], Path(info["path"]).name))
     pdfs = {}
     for theme in ("default", "alt"):
-        pdf = None
-        if backend == "libreoffice":
-            if soffice is not None:
-                pdf = convert_pptx(Path(decks[theme]["path"]), deck_dir, lines, soffice)
-            else:
-                log(lines, "[skip] libreoffice not found; pdf cross-check skipped")
-        if pdf is None:
-            drawn = deck_pdf.build_pdf(deck_dir, theme)
-            pdf = Path(drawn["path"])
-            log(lines, "deck pdf %s: reportlab %d pages, %s pt, %s in" % (
-                theme, drawn["slides"], drawn["size_pt"], drawn["size_in"]))
+        drawn = deck_pdf.build_pdf(deck_dir, theme)
+        pdf = Path(drawn["path"])
         pdfs[theme] = pdf
-        log(lines, "deck pdf %s: %d pages" % (theme, _pdf_pages(pdf)))
+        log(lines, "deck pdf %s: reportlab %d pages, %s pt, %s in" % (
+            theme, drawn["slides"], drawn["size_pt"], drawn["size_in"]))
+        log(lines, "deck pdf %s: %d pages on disk" % (theme, _pdf_pages(pdf)))
 
     # 5b. cross-format colour sync: every slide's resolved theme tokens must be
     # exactly the palette tokens its PDF page paints. Pure stdlib + zipfile, so
@@ -271,14 +184,10 @@ def main(argv=None):
     by_role = {}
     for a in attendees:
         by_role.setdefault(a.role, a)
-    badge_pages = []
-    for i, a in enumerate(attendees):
-        if by_role.get(a.role) is a:
-            badge_pages.append(i)
     role_names = {"guest": "嘉宾 GUEST", "member": "会员 MEMBER",
                   "staff": "工作人员 STAFF", "media": "媒体 PRESS"}
     shots = []
-    for order, role in enumerate(("guest", "member", "staff", "media")):
+    for role in ("guest", "member", "staff", "media"):
         idx = attendees.index(by_role[role])
         p = ev / ("badge-%s.png" % role)
         render_page(badges_dir / "badges-30-bleed.pdf", idx, p, dpi=160)
@@ -304,7 +213,6 @@ def main(argv=None):
                                   "6 汉字姓名：%s" % attendees[long_].name,
                                   "6 汉字+间隔号：%s" % attendees[dotted].name],
                          caption_size=30)
-    # the tent sheet carries the second face rotated 180 degrees for the fold
     imp = ev / "seat-tent-imposition.png"
     render_page(venue / "seat-cards-30-bleed.pdf", short, imp, dpi=120)
     ev_log("ac2-seat-name-fit.png, seat-tent-imposition.png")
@@ -330,11 +238,10 @@ def main(argv=None):
                          caption="AC4 议程单 3 至 10 项逐档（A5）")
     ev_log("ac4 agenda sheets, agenda range 3..10")
 
-    # font proof: the Chinese in the exported PDFs is set with the bundled face
     proof = ev / "font-check.png"
     render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, proof, dpi=200,
                        clip=(0, 0, 420, 250))
-    ev_log("font-check.png (%s)" % fonts["mode"])
+    ev_log("font-check.png (builtin CID " + FONT_BUILTIN + ")")
 
     sign_shots = [str(ev / ("signage-%d.png" % i)) for i in range(len(SIGNAGE_CARDS))]
     for i, path in enumerate(sign_shots):
@@ -372,11 +279,6 @@ def main(argv=None):
         except ValueError:
             return str(p)
 
-    fonts_rel = dict(fonts)
-    for key in ("regular_file", "bold_file"):
-        if fonts_rel.get(key):
-            fonts_rel[key] = pp(fonts_rel[key])
-
     manifest = {
         "built": started,
         "data": pp(args.data),
@@ -384,11 +286,11 @@ def main(argv=None):
         "seat_cards": dict(seat, path=pp(seat["path"])),
         "badges": dict(badge, path=pp(badge["path"])),
         "signage": dict(sign, path=pp(sign["path"])),
-        "fonts": fonts_rel,
-        "font_source": args.font_source,
+        "fonts": {"family": fonts["regular"], "mode": fonts["mode"],
+                  "source": fonts["source"], "files": 0},
         "agenda_range": {"a5": pp(rng_a5["path"]), "strip": pp(rng_st["path"]),
                          "counts": rng_a5["counts"]},
-        "pdf_backend": backend,
+        "pdf": "reportlab " + (deck_pdf.__doc__ or "").splitlines()[0].strip(),
         "pdfs": {k: pp(v) for k, v in pdfs.items()},
         "decks": {k: {"slides": v["slides"], "path": pp(v["path"]), "size_in": v["size_in"]}
                   for k, v in decks.items()},
@@ -397,7 +299,7 @@ def main(argv=None):
     (out / "docs" / "checks" / "build.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     log(lines, "build_all done")
-    (out / "docs" / "checks" / "build.log").write_text("" if False else "\n".join(lines) + "\n",
+    (out / "docs" / "checks" / "build.log").write_text("\n".join(lines) + "\n",
                                                        encoding="utf-8")
     print("BUILD OK (%d lines logged)" % len(lines))
     return 0

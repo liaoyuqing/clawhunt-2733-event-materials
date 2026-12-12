@@ -1,10 +1,13 @@
-# generation chain: python-pptx (decks) + reportlab (PDFs) + fonttools (font bundling)
+# generation chain: python-pptx (decks) + reportlab (PDFs).
+# No font binary is downloaded, shipped or parsed: every PDF is set in
+# reportlab's built-in CID face STSong-Light, so the build needs only these two
+# pure-Python wheels. Pillow is not used (the evidence sheets are composed by
+# PyMuPDF, which is optional and evidence-only).
 python-pptx>=1.0
 reportlab>=4.0
-fonttools>=4.40
-# optional, evidence only: both packages are imported by scripts/render.py to turn
-# already-built PDFs into PNG contact sheets. Nothing in the build imports them;
-# `build_all.py --no-render` (or SKIP_RENDER=1) skips the evidence step entirely.
-Pillow>=10.0
-PyMuPDF>=1.24
-# no font package is needed: the two Noto Sans SC faces ship in assets/fonts/
+
+# optional, evidence only: PyMuPDF turns the PDFs this repo just wrote into PNG
+# proof sheets. Nothing in the generation chain imports it; `build_all.py
+# --no-render` (or SKIP_RENDER=1) skips the evidence step entirely and the
+# deliverables are unchanged.
+# pip install PyMuPDF>=1.24
