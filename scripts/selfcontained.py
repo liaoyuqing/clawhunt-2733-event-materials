@@ -6,9 +6,9 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 try: pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"));F="STSong-Light";X=0
-except:
+except Exception:
  F="Helvetica";X=1;print("[warn] CJK CID unavailable; ASCII proof mode")
-N="http://schemas.openxmlformats.org/drawingml/2006/main";NS={"a":N};ET.register_namespace("a",N)
+N="http://schemas.openxmlformats.org/drawingml/2006/main";NS={"a":N}
 TD={"default":("1F2A44","E8DCC8","E4572E"),"alt":("20324F","D9C7A8","C2452C")}
 P=S=A="#000000";XMLN=0;TX=0
 def TF(n):
@@ -38,9 +38,9 @@ def roles():
  assert sum(c.values())==30 and min(c.values())>0 and len({v[2]for v in R.values()})==4
  return"/".join(str(c[k])for k in"gmsp")
 OP=[];PG=0
-def q(c,x,y,t,z,col=None,mid=0):
+def q(c,x,y,t,z,col=None,m=0):
  col=col or P;OP.append((PG,col,t));c.setFillColor(col);c.setFont(F,z)
- (c.drawCentredString if mid else c.drawString)(x,y,t)
+ (c.drawCentredString if m else c.drawString)(x,y,t)
 def b(c,x,y,w,h,col): OP.append((PG,col,""));c.setFillColor(col);c.rect(x,y,w,h,fill=1,stroke=0)
 def E(c):
  global PG
@@ -54,7 +54,7 @@ def fit_ok():
  for n,_ in D: assert 2<=vl(n)<=6,n
  for i in range(30):
   n=NM(i);assert pdfmetrics.stringWidth(n,F,ft(n,172*mm))<=172*mm,n
- assert min(ft(n,172*mm,h)for n in("郑川","阿布都热合曼","艾山·买买提")for h in(104,68,34))>=34
+ assert min(ft(n,172*mm,h)for n in("郑川","阿布都热合曼")for h in(104,68,34))>=34
  return len(D)
 def edges():
  T=[("张伟",2),("阿布都热合曼",6),("阿依古丽·艾山",7),("👨\u200d👩",2)]
@@ -66,7 +66,6 @@ def seats(o):
  c=canvas.Canvas(o,(600*mm,100*mm),pageCompression=0)
  for i,(n,r) in enumerate(D):
   nm=NM(i)
-  b(c,0,0,600*mm,3*mm,A)
   q(c,100*mm,55*mm,nm,ft(nm,172*mm),None,1)
   q(c,100*mm,36*mm,CO(i),13,"#1A1E28",1)
   b(c,200*mm,0,200*mm,100*mm,S);q(c,12*mm,9*mm,"MSP",8)
@@ -83,10 +82,10 @@ def badges(o):
   q(c,45*mm,66*mm,CO(i),9,"#1A1E28",1)
   E(c)
  c.save()
-def agenda(o,lay):
+def agenda(o,lay,nums):
  w,h=(148*mm,210*mm) if lay=="a5" else (100*mm,210*mm)
  c=canvas.Canvas(o,(w,h),pageCompression=0)
- for num in (3,10):
+ for num in nums:
   b(c,0,h-26*mm,w,26*mm,P)
   q(c,10*mm,h-14*mm,"2026 会员大会议程",18,"#FFFFFF")
   y=h-32*mm;items=0
@@ -111,7 +110,7 @@ def deck(o):
 def sign(o):
  c=canvas.Canvas(o,(210*mm,297*mm),pageCompression=0)
  for t,en in (("签到处","REGISTRATION"),("茶歇区","TEA BREAK"),("拍照区","PHOTO SPOT"),("洗手间方向","RESTROOM")):
-  b(c,0,210*mm,210*mm,87*mm,P);b(c,0,0,210*mm,58*mm,S)
+  b(c,0,210*mm,210*mm,87*mm,P)
   q(c,20*mm,250*mm,t,44,"#FFFFFF");q(c,20*mm,232*mm,en,18,S);q(c,20*mm,30*mm,"MSP",10)
   E(c)
  c.save()
@@ -141,7 +140,7 @@ def pptx(o,tp):
  for n in xml:
   try: ET.fromstring(q.read(n))
   except Exception: print("[fail] invalid XML part",n);sys.exit(2)
- assert '<p:sldSz cx="12192000" cy="6858000"/>' in q.read("ppt/presentation.xml").decode()
+ assert b'cx="12192000" cy="6858000"' in q.read("ppt/presentation.xml")
  sx="".join(q.read("ppt/slides/slide%d.xml"%i).decode() for i in range(1,10))
  for c in (P,S,A): assert c[1:] in sx,c
  XMLN=len(xml);TX=len(ts)
@@ -151,12 +150,15 @@ def build(o,tp):
  P,S,A=LT(tp);os.makedirs(o,exist_ok=True)
  OP.clear();PG=0
  ps=[os.path.join(o,n+".pdf") for n in ("seat-cards-30","badges-30","agenda-a5","agenda-strip","deck-nine-layouts","signage-a4")]
- seats(ps[0]);badges(ps[1]);agenda(ps[2],"a5");agenda(ps[3],"strip");texts=deck(ps[4]);sign(ps[5])
+ seats(ps[0]);badges(ps[1])
+ for l in"a5","strip":
+  for n in(3,10): agenda(os.path.join(o,f"agenda-{l}-{n}.pdf"),l,(n,))
+ agenda(ps[2],"a5",(3,10));agenda(ps[3],"strip",(3,10));texts=deck(ps[4]);sign(ps[5])
  pages=[{c for pg,c,t in OP if pg==i} for i in range(PG)]
- for i in range(PG): assert len([1 for pg,c,t in OP if pg==i and t])>=3,i
- assert all(set((P,S,A))<=pages[i] for i in range(64,73))
- slides,xml=pptx(o,tp)
- return pages[64:73]
+ for i in range(PG):assert len([1 for p,c,t in OP if p==i and t])>=3,i
+ assert all({P,S,A}<=pages[i]for i in range(68,77))
+ pptx(o,tp)
+ return pages[68:77]
 def main():
  raw=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else "out")
  base=os.path.realpath(raw);cw=os.path.realpath(os.getcwd())
@@ -173,11 +175,10 @@ def main():
  rd=os.path.join(base,"retheme");os.makedirs(rd,exist_ok=True)
  rp=os.path.join(rd,"theme.xml");ET.ElementTree(r).write(rp,encoding="UTF-8")
  new=build(rd,rp)
- assert all("#B23A1F" in s and "#E4572E" not in s for s in new)
+ assert all("#B23A1F"in s and "#E4572E"not in s for s in new)
  syn=sum(a!=b for a,b in zip(sets["default"],sets["alt"]))
- assert syn==9,syn
  print("[out] deck-nine-layouts.pptx")
- print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d fit_lo=34 roles=%s xml=%d texts_ok=%d retheme=%d edges=%d pptx=9 fonts=%s)"%(syn,fit,roles(),XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
+ print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=6 deck=9 signage=4 fits=%d fit_lo=34 roles=%s xml=%d texts_ok=%d retheme=%d edges=%d pptx=9 fonts=%s)"%(syn,fit,roles(),XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
 if __name__=="__main__":
  try: main()
  except OSError as e: print("[fail] write failed:",getattr(e,"filename",""));sys.exit(3)

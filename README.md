@@ -44,16 +44,16 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 
 ## 零网络最小复现（单文件，双主题，AC 全覆盖）
 
-`scripts/selfcontained.py`（9,711 字符 / 10,148 B）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；30 位虚构参会者与 10 项议程内嵌。它先写 `out/theme-default.xml` 与 `out/theme-alt.xml`（标准 DrawingML `clrScheme`），绘制代码从这两个文件读 `dk1/lt1/accent1`，再生成 `out/default/` 与 `out/alt/`；随后把 default 的 `accent1` 改成 `B23A1F`，生成 `out/retheme/`：
+`scripts/selfcontained.py`（9,682 字符 / 10,108 B）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；30 位虚构参会者与 10 项议程内嵌。它先写 `out/theme-default.xml` 与 `out/theme-alt.xml`（标准 DrawingML `clrScheme`），绘制代码从这两个文件读 `dk1/lt1/accent1`，再生成 `out/default/` 与 `out/alt/`；随后把 default 的 `accent1` 改成 `B23A1F`，生成 `out/retheme/`：
 
 ```bash
 python -m pip install "reportlab>=4.0,<6"
 python scripts/selfcontained.py out
 ```
 
-末行 `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)`，exit 0。每套含 `seat-cards-30.pdf`（30 页 600×100 mm 三面）、`badges-30.pdf`（30 页 90×120 mm，四类色条+中英文字标签）、`agenda-a5.pdf`/`agenda-strip.pdf`（各 2 页，3 与 10 项）、`deck-nine-layouts.pdf`（9 页 16:9）、`deck-nine-layouts.pptx`（9 页最小 OOXML，14 个部件，`sldSz 12192000×6858000`，`theme1.xml` 内嵌同一个 `clrScheme`）、`signage-a4.pdf`（4 页 A4）。
+末行 `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)`，exit 0。每套含 `seat-cards-30.pdf`（30 页 600×100 mm 三面）、`badges-30.pdf`（30 页 90×120 mm，四类色条+中英文字标签）、`agenda-a5-3.pdf`/`agenda-a5-10.pdf`/`agenda-strip-3.pdf`/`agenda-strip-10.pdf`（各 1 页，3 项与 10 项各有独立示例）与 `agenda-a5.pdf`/`agenda-strip.pdf`（各 2 页合并版）、`deck-nine-layouts.pdf`（9 页 16:9）、`deck-nine-layouts.pptx`（9 页最小 OOXML，14 个部件，`sldSz 12192000×6858000`，`theme1.xml` 内嵌同一个 `clrScheme`）、`signage-a4.pdf`（4 页 A4）。
 
-主题 `default` 为 `#1F2A44/#E8DCC8/#E4572E`，`alt` 为 `#20324F/#D9C7A8/#C2452C`。脚本在 `q()`/`b()` 里按页记录 `(page, colour, text)`，收尾断言每页 ≥3 段文字、9 个版式逐页含本主题三色；比较两个主题同一版式的颜色集合，输出 `synced=9`。改色后重建第三套，断言 9 个版式全部出现 `B23A1F` 且不再出现 `E4572E`，输出 `retheme=9`。30 位姓名按当前字体的自适应字号用 `stringWidth` 校验 172 mm 面板宽，输出 `fits=30`；`visible_len` 另测 2 字、6 字、7 码点（含间隔号、六个汉字）与 ZWJ 组合，并在 104/68/34 pt 三档都断言 ≤172 mm，输出 `edges=4`。CID 注册失败不硬退出：打印 `[warn] CJK CID unavailable; ASCII proof mode`，姓名切 ASCII（如 `Guest 01 (G01)`）、`fonts=Helvetica`，仍 `fits=30`、`retheme=9` 并跑完三套物料；中文排版以仓库 PDF/PNG 为准。XML 证明：写完 zip 后用 `xml.etree.ElementTree` 解析全部 14 个 `.xml/.rels` 部件，输出 `xml=14`；每个版式的 text 元组断言 4/5 元素，输出 `texts_ok=9`。角色统计按 `G/M/S/P` 输出 `roles=9/13/6/2`（合计 30、每类≥1、四类色条颜色互不相同）；PPTX 写完即断言 `os.path.exists` 与 `os.path.getsize > 0`，输出 `pptx=9`。输出目录先取 `realpath`，必须与自身 realpath 相同、且 `commonpath` 落在当前工作目录的 realpath 内，否则 `[fail] output dir must be inside CWD` 并 exit 2（指向目录外的 junction/symlink 同样被拒）；`os.makedirs` 或任一写文件抛 `OSError` 时打印 `[fail] write failed: <path>` 并 exit 3。证据见 `docs/checks/themes.log`（1,729 B）、`docs/checks/fallback.log`（1,258 B）、`docs/checks/selfcontained.log`（4,316 B）与 `docs/evidence/ac3-selfcontained-{default,alt,retheme}.png`。
+主题 `default` 为 `#1F2A44/#E8DCC8/#E4572E`，`alt` 为 `#20324F/#D9C7A8/#C2452C`。脚本在 `q()`/`b()` 里按页记录 `(page, colour, text)`，收尾断言每页 ≥3 段文字、9 个版式逐页含本主题三色；比较两个主题同一版式的颜色集合，输出 `synced=9`。改色后重建第三套，断言 9 个版式全部出现 `B23A1F` 且不再出现 `E4572E`，输出 `retheme=9`。30 位姓名按当前字体的自适应字号用 `stringWidth` 校验 172 mm 面板宽，输出 `fits=30`；`visible_len` 另测 2 字、6 字、7 码点（含间隔号、六个汉字）与 ZWJ 组合，并在 104/68/34 pt 三档都断言 ≤172 mm，输出 `edges=4`。CID 注册只捕获 `Exception`（不吞 `KeyboardInterrupt`/`SystemExit`），失败不硬退出：打印 `[warn] CJK CID unavailable; ASCII proof mode`，姓名切 ASCII（如 `Guest 01 (G01)`）、`fonts=Helvetica`，仍 `fits=30`、`retheme=9` 并跑完三套物料；中文排版以仓库 PDF/PNG 为准。XML 证明：写完 zip 后用 `xml.etree.ElementTree` 解析全部 14 个 `.xml/.rels` 部件，输出 `xml=14`；每个版式的 text 元组断言 4/5 元素，输出 `texts_ok=9`。角色统计按 `G/M/S/P` 输出 `roles=9/13/6/2`（合计 30、每类≥1、四类色条颜色互不相同）；PPTX 写完即断言 `os.path.exists` 与 `os.path.getsize > 0`，输出 `pptx=9`。输出目录先取 `realpath`，必须与自身 realpath 相同、且 `commonpath` 落在当前工作目录的 realpath 内，否则 `[fail] output dir must be inside CWD` 并 exit 2（指向目录外的 junction/symlink 同样被拒）；`os.makedirs` 或任一写文件抛 `OSError` 时打印 `[fail] write failed: <path>` 并 exit 3。证据见 `docs/checks/themes.log`（1,729 B）、`docs/checks/fallback.log`（1,268 B）、`docs/checks/selfcontained.log`（5,357 B）与 `docs/evidence/ac3-selfcontained-{default,alt,retheme}.png`。
 
 ## 仓库校验清单
 
@@ -71,7 +71,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 30,169 B | `SELFCHECK OK (83 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,318 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 9,711 字符 / 10,148 B | `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（4,316 B，三套输出 + roles + 安全守卫 + fallback）|
+| `python scripts/selfcontained.py out` | 9,682 字符 / 10,108 B | `SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)`，退出码 0 | `docs/checks/selfcontained.log`（5,357 B，三套输出 + roles + 安全守卫 + fallback）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (83 checks, skipped=0)`。干净 venv 只装

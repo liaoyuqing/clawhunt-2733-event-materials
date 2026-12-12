@@ -3,7 +3,7 @@
 
 $ python scripts/selfcontained.py out
 [out] deck-nine-layouts.pptx
-SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
 # exit=0
 
 # the script first writes two standard DrawingML clrScheme files, then parses them:
