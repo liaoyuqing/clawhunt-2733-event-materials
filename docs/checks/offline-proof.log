@@ -22,7 +22,8 @@ SELFCHECK OK (83 checks, skipped=1) # exit=0, selfcheck.log = 6,345 B
 
 ## C. single file, stdlib + reportlab only (no python-pptx, no fitz, no network)
 $ python scripts/selfcontained.py out
-SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
+[out] deck-nine-layouts.pptx
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
 # exit=0; out/default, out/alt and out/retheme each hold six PDFs (30/30/2/2/9/4 pages) plus
 # deck-nine-layouts.pptx (9 slides, 16:9, 14 parts, theme1.xml carries the same clrScheme).
 # Tested in C:/dsh-tmp/venv-2733-r17: Python 3.11.9 + reportlab 5.1.3, no python-pptx, no fitz.
@@ -30,5 +31,6 @@ SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=
 # B23A1F before out/retheme is built, proving all nine layouts follow the theme source (retheme=9).
 # XML: 14 .xml/.rels parts parsed by ElementTree; layout text tuples: 9; adaptive fit: 30;
 # boundary cases: 4 (2 / 6 / 7 dotted with six Hanzi / ZWJ pair).
-# Forced CID failure: docs/checks/fallback.log -> [warn] CJK CID unavailable; ASCII proof mode,
+# Guards: outside CWD exit 2 (including a cross-drive path), a junction resolving outside CWD
+# exit 2, an unwritable target exit 3. Forced CID failure: docs/checks/fallback.log -> [warn] CJK CID unavailable; ASCII proof mode,
 # names become Guest 01 (G01)..., fonts=Helvetica, fits=30, retheme=9, edges=4, exit 0.

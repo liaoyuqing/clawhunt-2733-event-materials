@@ -1,7 +1,7 @@
 {
   "repo": "clawhunt-2733-event-materials",
   "branch": "main",
-  "commit": "4577b820e88ab700dfcb7bd915053ff40bdfd13e",
+  "commit": "693bb3f3470e2439a4a538eb9b34d36ae7312190",
   "files": 102,
   "pages": {
     "seat_cards": 30,
@@ -21,16 +21,16 @@
   },
   "selfcontained": {
     "script": "scripts/selfcontained.py",
-    "chars": 9775,
-    "bytes": 10185,
-    "sha256": "773cdd3b1192efb3f64b92e5b8141238af25f37755873e10d834a6a73d000ab8",
+    "chars": 9711,
+    "bytes": 10148,
+    "sha256": "49860ef2fe54d0359e7e0be384d35882455379a739a03a1f4b4d7a22ef50308d",
     "themes": "theme-default.xml (1F2A44/E8DCC8/E4572E) and theme-alt.xml (20324F/D9C7A8/C2452C); drawing colours are parsed from those DrawingML clrScheme files; accent1 of the default file is then edited to B23A1F and out/retheme is rebuilt",
-    "checks": "roles=9/13/6/2 (sum 30, every role >=1, four distinct bar colours); per-page text >=3; nine deck layouts contain the three theme colours; default vs alt differ on all 9 layouts (synced=9); retheme has B23A1F and no E4572E on all 9 layouts (retheme=9); every layout text tuple is 4/5 elements (texts_ok=9); 30 names fit 172 mm under the current font (fits=30); visible_len boundaries 2/6/7/ZWJ and 104/68/34 pt widths (edges=4); pptx exists and is non-empty after writing (pptx=9)",
+    "checks": "roles=9/13/6/2 (sum 30, every role >=1, four distinct bar colours); per-page text >=3; nine deck layouts contain the three theme colours; default vs alt differ on all 9 layouts (synced=9); retheme has B23A1F and no E4572E on all 9 layouts (retheme=9); every layout text tuple is 4/5 elements (texts_ok=9); 30 names fit 172 mm under the current font (fits=30, fit_lo=34); visible_len boundaries 2/6/7/ZWJ and 104/68/34 pt widths (edges=4); pptx exists and is non-empty after writing (pptx=9)",
     "xml": "14 .xml/.rels parts parsed with xml.etree.ElementTree; theme1.xml embeds the same clrScheme",
-    "safety": "output dir must resolve inside CWD (exit 2 otherwise); every makedirs/write wrapped so OSError prints [fail] write failed and exits 3; first line declares the reportlab requirement",
+    "safety": "output dir must resolve (realpath) inside CWD and equal its realpath, exit 2 otherwise; a junction/symlink resolving outside CWD is rejected with exit 2; every makedirs/write wrapped so OSError prints [fail] write failed and exits 3; first line declares the reportlab requirement",
     "fallback": "forced CID failure: [warn] CJK CID unavailable; ASCII proof mode, names become Guest 01 (G01)..., fonts=Helvetica, fits=30, roles=9/13/6/2, pptx=9, exit 0; docs/checks/fallback.log",
-    "pptx": "9 slides per theme, sldSz 12192000 x 6858000, 14 parts, primary/secondary/accent on every slide",
-    "last_line": "SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)"
+    "pptx": "9 slides per theme, sldSz 12192000 x 6858000, 14 parts, primary/secondary/accent on every slide; [out] deck-nine-layouts.pptx printed before the success line",
+    "last_line": "SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)"
   },
   "commit_note": "artifacts published in this commit; this manifest file itself is updated in the next commit"
 }

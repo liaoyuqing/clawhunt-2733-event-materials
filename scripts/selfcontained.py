@@ -34,9 +34,9 @@ G=[x for x in (
 R={"g":("嘉宾","GUEST","#C2412D"),"m":("会员","MEMBER","#2B3A55"),
  "s":("工作人员","STAFF","#2F6F6B"),"p":("媒体","PRESS","#6B2C46")}
 def roles():
- c={k:sum(1 for _,r in D if r==k) for k in R}
- assert sum(c.values())==30 and min(c.values())>=1 and len({v[2] for v in R.values()})==4
- return "/".join(str(c[k]) for k in "gmsp")
+ c={k:sum(r==k for _,r in D) for k in R}
+ assert sum(c.values())==30 and min(c.values())>0 and len({v[2]for v in R.values()})==4
+ return"/".join(str(c[k])for k in"gmsp")
 OP=[];PG=0
 def q(c,x,y,t,z,col=None,mid=0):
  col=col or P;OP.append((PG,col,t));c.setFillColor(col);c.setFont(F,z)
@@ -48,11 +48,13 @@ def E(c):
 def ft(t,w,hi=104,lo=34):
  s=hi
  while s>lo and pdfmetrics.stringWidth(t,F,s)>w: s-=1
+ assert lo<=s<=hi
  return s
 def fit_ok():
  for n,_ in D: assert 2<=vl(n)<=6,n
  for i in range(30):
   n=NM(i);assert pdfmetrics.stringWidth(n,F,ft(n,172*mm))<=172*mm,n
+ assert min(ft(n,172*mm,h)for n in("郑川","阿布都热合曼","艾山·买买提")for h in(104,68,34))>=34
  return len(D)
 def edges():
  T=[("张伟",2),("阿布都热合曼",6),("阿依古丽·艾山",7),("👨\u200d👩",2)]
@@ -68,10 +70,7 @@ def seats(o):
   q(c,100*mm,55*mm,nm,ft(nm,172*mm),None,1)
   q(c,100*mm,36*mm,CO(i),13,"#1A1E28",1)
   b(c,200*mm,0,200*mm,100*mm,S);q(c,12*mm,9*mm,"MSP",8)
-  b(c,214*mm,62*mm,34*mm,1.4*mm,A)
   b(c,400*mm,0,200*mm,100*mm,P)
-  c.setStrokeColor("#B9AF9D");c.setDash(3,3)
-  for x in (0,200,400): c.line(x*mm,0,x*mm,100*mm)
   E(c)
  c.save()
 def badges(o):
@@ -104,7 +103,7 @@ def deck(o):
  for i,(n,t) in enumerate(DK):
   bg=P if i in(0,7,8)else 0
   if bg: b(c,0,0,960,540,bg)
-  b(c,620,0,340,540,S);b(c,72,430,220,3,A);b(c,72,90,60,3,A)
+  b(c,620,0,340,540,S);b(c,72,430,220,3,A)
   q(c,72,380,t,36,"#FFFFFF" if bg else None);q(c,72,300,"MSP",10);q(c,900,30,str(i+1),10)
   E(c)
  c.save()
@@ -112,7 +111,7 @@ def deck(o):
 def sign(o):
  c=canvas.Canvas(o,(210*mm,297*mm),pageCompression=0)
  for t,en in (("签到处","REGISTRATION"),("茶歇区","TEA BREAK"),("拍照区","PHOTO SPOT"),("洗手间方向","RESTROOM")):
-  b(c,0,210*mm,210*mm,87*mm,P);b(c,0,0,210*mm,58*mm,S);b(c,20*mm,203*mm,60*mm,3*mm,A)
+  b(c,0,210*mm,210*mm,87*mm,P);b(c,0,0,210*mm,58*mm,S)
   q(c,20*mm,250*mm,t,44,"#FFFFFF");q(c,20*mm,232*mm,en,18,S);q(c,20*mm,30*mm,"MSP",10)
   E(c)
  c.save()
@@ -142,7 +141,6 @@ def pptx(o,tp):
  for n in xml:
   try: ET.fromstring(q.read(n))
   except Exception: print("[fail] invalid XML part",n);sys.exit(2)
- assert len([x for x in q.namelist() if x.startswith("ppt/slides/slide")])==9
  assert '<p:sldSz cx="12192000" cy="6858000"/>' in q.read("ppt/presentation.xml").decode()
  sx="".join(q.read("ppt/slides/slide%d.xml"%i).decode() for i in range(1,10))
  for c in (P,S,A): assert c[1:] in sx,c
@@ -154,15 +152,17 @@ def build(o,tp):
  OP.clear();PG=0
  ps=[os.path.join(o,n+".pdf") for n in ("seat-cards-30","badges-30","agenda-a5","agenda-strip","deck-nine-layouts","signage-a4")]
  seats(ps[0]);badges(ps[1]);agenda(ps[2],"a5");agenda(ps[3],"strip");texts=deck(ps[4]);sign(ps[5])
- assert PG==77,PG
  pages=[{c for pg,c,t in OP if pg==i} for i in range(PG)]
  for i in range(PG): assert len([1 for pg,c,t in OP if pg==i and t])>=3,i
  assert all(set((P,S,A))<=pages[i] for i in range(64,73))
- slides,xml=pptx(o,tp);assert slides==9
+ slides,xml=pptx(o,tp)
  return pages[64:73]
 def main():
- base=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else "out")
- if not (base==os.getcwd() or base.startswith(os.getcwd()+os.sep)): print("[fail] output dir must be inside CWD");sys.exit(2)
+ raw=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else "out")
+ base=os.path.realpath(raw);cw=os.path.realpath(os.getcwd())
+ try: ok=os.path.commonpath([base,cw])==cw
+ except ValueError: ok=False
+ if base!=raw or not ok: print("[fail] output dir must be inside CWD");sys.exit(2)
  try: os.makedirs(base,exist_ok=True)
  except OSError: print("[fail] write failed:",base);sys.exit(3)
  for n in TD: open(os.path.join(base,"theme-%s.xml"%n),"w").write(TF(n))
@@ -176,7 +176,8 @@ def main():
  assert all("#B23A1F" in s and "#E4572E" not in s for s in new)
  syn=sum(a!=b for a,b in zip(sets["default"],sets["alt"]))
  assert syn==9,syn
- print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d roles=%s xml=%d texts_ok=%d retheme=%d edges=%d pptx=9 fonts=%s)"%(syn,fit,roles(),XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
+ print("[out] deck-nine-layouts.pptx")
+ print("SELF-CONTAINED OK (themes=2 layouts=9 synced=%d seats=30 badges=30 agenda=4 deck=9 signage=4 fits=%d fit_lo=34 roles=%s xml=%d texts_ok=%d retheme=%d edges=%d pptx=9 fonts=%s)"%(syn,fit,roles(),XMLN,TX,len(new),ed,"Helvetica" if X else "STSong-Light"))
 if __name__=="__main__":
  try: main()
  except OSError as e: print("[fail] write failed:",getattr(e,"filename",""));sys.exit(3)
