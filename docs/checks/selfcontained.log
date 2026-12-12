@@ -1,89 +1,60 @@
-# theme-file-driven single-file generator: two themes, a retheme proof, independent agenda PDFs and safety guards
-# environment: clean venv, Python 3.11.9, reportlab 5.1.3 only; no FontTools, PyMuPDF, python-pptx or LibreOffice
+# single-file generator: two themes, retheme proof, nine structurally distinct PPTX slides, guards
+# environment: clean venv, Python 3.11.9, reportlab 5.1.3 only; no python-pptx, PyMuPDF, FontTools or LibreOffice
 
 $ python scripts/selfcontained.py out
-[out] deck-nine-layouts.pptx
-SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 roles=9/13/6/2 retheme=9 pptx_ok=9 fonts=STSong-Light)
 # exit=0
 
-# script: 9,682 characters / 10,108 bytes
-# sha256 8ce2ce11ca41cd44ab7d668a4ac65316210e6a4d30ba346422486b65ce5fc943
+# script: 9,853 characters / 10,306 bytes
+# sha256 a6f86ee9f5d50cff929dbbd3a5bcabb45ee972944b9f981a946102040a877d46
 # first line: # requires: pip install "reportlab>=4.0,<6"  (the only dependency outside the standard library)
-# CID registration catches Exception only (not KeyboardInterrupt/SystemExit); failure prints [warn] and keeps ASCII proof mode
-# role counts g/m/s/p: 9/13/6/2 = 30; every role has at least one attendee; the four role bar colours are distinct
-# fit_lo=34: ft() asserts lo <= size <= hi; 郑川 (2 Hanzi) and the six-Hanzi name stay >= 34 pt at hi=104/68/34
-# layout text tuples: 9; adaptive fit under the current font: 30; visible_len boundary cases: 4
 
-# theme files written by the same command (DrawingML clrScheme: dk1 / lt1 / accent1)
-out/theme-default.xml  dk1=1F2A44 lt1=E8DCC8 accent1=E4572E
-out/theme-alt.xml      dk1=20324F lt1=D9C7A8 accent1=C2452C
-out/retheme/theme.xml  dk1=1F2A44 lt1=E8DCC8 accent1=B23A1F  (accent1 edited, then the third set rebuilt)
+# PPTX: 27 OOXML parts, 9 slides, sldSz 12192000 x 6858000 (13.333 x 7.5 in)
+# parts include ppt/slideMasters/slideMaster1.xml, ppt/slideLayouts/slideLayout1.xml and
+# ppt/slides/_rels/slide1..9.xml.rels; every slide rels carries slideLayout1.xml.
+# <p:sp> counts by slide: [3, 2, 2, 2, 2, 4, 3, 1, 2] -> 4 distinct structural combinations.
+# slide 1 cover (title + bottom band + accent rule)
+# slide 2 agenda (title bar + three paragraphs)
+# slide 3 section (large 01 + accent block)
+# slide 4 text (title + three bullet paragraphs)
+# slide 5 image (left navy block + right sand block)
+# slide 6 data (four bars, labelled 60/70/80/90)
+# slide 7 guest (ellipse silhouette + name + title)
+# slide 8 Q&A (single centred panel)
+# slide 9 end (thank-you panel + accent band)
+# theme1.xml carries the same clrScheme as out/theme-<name>.xml.
+# write-time check: os.path.getsize(pptx) > 0; read-time checks: no absolute member names, no '..',
+# master and layout exist, every slide rels points at slideLayout1.xml, >=4 distinct shape counts.
 
-# every drawing colour comes from these files; no theme hex literal is used by the drawing code.
-# each output set holds ten PDFs and one nine-slide PPTX. The 3-item and 10-item agendas are also
-# written as four independent one-page PDFs, and the two-page merged files are kept as well:
+# each theme set holds:
+# seat-cards-30.pdf    30 pages 600 x 100 mm (three 200 x 100 panels)   23,937 B
+# badges-30.pdf        30 pages 90 x 120 mm, four role bars + labels   24,948 B
+# agenda-a5-3.pdf       1 page 148 x 210 mm, 3 items                    3,205 B
+# agenda-a5-10.pdf      1 page 148 x 210 mm, 10 items                   5,029 B
+# agenda-a5.pdf         2 pages, 3 + 10 items                          6,363 B
+# agenda-strip-3.pdf    1 page 100 x 210 mm, 3 items                    3,205 B
+# agenda-strip-10.pdf   1 page 100 x 210 mm, 10 items                   5,029 B
+# agenda-strip.pdf      2 pages, 3 + 10 items                          6,363 B
+# deck-nine-layouts.pdf 9 pages 960 x 540 pt                            7,221 B
+# deck-nine-layouts.pptx 9 slides                                      10,384 B
+# signage-a4.pdf        4 pages 210 x 297 mm                            3,943 B
+# default / alt / retheme all produce the same page counts.
 
-out/default
-seat-cards-30.pdf      30 pages  600 x 100 mm  27,627 B
-badges-30.pdf          30 pages   90 x 120 mm  24,918 B
-agenda-a5-3.pdf         1 page   148 x 210 mm   3,205 B
-agenda-a5-10.pdf        1 page   148 x 210 mm   5,029 B
-agenda-strip-3.pdf      1 page   100 x 210 mm   3,205 B
-agenda-strip-10.pdf     1 page   100 x 210 mm   5,029 B
-agenda-a5.pdf           2 pages  148 x 210 mm   6,363 B  (3 and 10 items merged)
-agenda-strip.pdf        2 pages  100 x 210 mm   6,363 B  (3 and 10 items merged)
-deck-nine-layouts.pdf   9 pages  960 x 540 pt   8,883 B
-deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,148 B  (14 parts)
-signage-a4.pdf          4 pages  210 x 297 mm   5,086 B
+# theme source: default #1F2A44/#E8DCC8/#E4572E, alt #20324F/#D9C7A8/#C2452C.
+# drawing reads dk1 / lt1 / accent1 from the theme file; no theme hex literal is in the draw calls.
+# q()/b() record (page, colour, text); every one of the nine deck pages must contain all three theme
+# colours, and default vs alt page colour sets differ on 9 of 9 pages -> synced=9.
+# accent1 of theme-default.xml is then edited to B23A1F; out/retheme is rebuilt and all nine pages
+# contain B23A1F and no E4572E -> retheme=9.
 
-out/alt
-seat-cards-30.pdf      30 pages  600 x 100 mm  27,507 B
-badges-30.pdf          30 pages   90 x 120 mm  24,888 B
-agenda-a5-3.pdf         1 page   148 x 210 mm   3,198 B
-agenda-a5-10.pdf        1 page   148 x 210 mm   5,008 B
-agenda-strip-3.pdf      1 page   100 x 210 mm   3,198 B
-agenda-strip-10.pdf     1 page   100 x 210 mm   5,008 B
-agenda-a5.pdf           2 pages  148 x 210 mm   6,335 B
-agenda-strip.pdf        2 pages  100 x 210 mm   6,335 B
-deck-nine-layouts.pdf   9 pages  960 x 540 pt   8,847 B
-deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,139 B  (14 parts)
-signage-a4.pdf          4 pages  210 x 297 mm   5,074 B
+# names: 30 fictional attendees, visible_len 2..6; adaptive stringWidth fit against 172 mm -> fits=30.
+# roles: g/m/s/p = 9/13/6/2, sum 30, every role >= 1 -> roles=9/13/6/2.
 
-out/retheme
-seat-cards-30.pdf      30 pages  600 x 100 mm  27,627 B
-badges-30.pdf          30 pages   90 x 120 mm  24,918 B
-agenda-a5-3.pdf         1 page   148 x 210 mm   3,205 B
-agenda-a5-10.pdf        1 page   148 x 210 mm   5,029 B
-agenda-strip-3.pdf      1 page   100 x 210 mm   3,205 B
-agenda-strip-10.pdf     1 page   100 x 210 mm   5,029 B
-agenda-a5.pdf           2 pages  148 x 210 mm   6,363 B
-agenda-strip.pdf        2 pages  100 x 210 mm   6,363 B
-deck-nine-layouts.pdf   9 pages  960 x 540 pt   8,883 B
-deck-nine-layouts.pptx  9 slides 12192000 x 6858000 EMU  6,170 B  (14 parts)
-signage-a4.pdf          4 pages  210 x 297 mm   5,086 B
-
-# assertions inside the run
-# synced=9   : default and alt differ on all nine deck layouts
-# retheme=9  : after accent1 becomes B23A1F, all nine layouts carry B23A1F and no E4572E remains
-# agenda=6   : four independent one-page PDFs plus two two-page merged PDFs
-# xml=14     : all .xml/.rels parts parsed with xml.etree.ElementTree (9 slides + presentation + rels
-#              + [Content_Types].xml + root rels + theme1.xml)
-# texts_ok=9 : every layout's text tuples are 4- or 5-element
-# fits=30    : adaptive size checked with stringWidth against the 172 mm panel under the current font
-# edges=4    : visible_len 2 / 6 / 7 (dotted, six Hanzi) / ZWJ pair, then stringWidth at 104/68/34 pt
-#              each under the 172 mm limit
-# pptx=9     : after the zip is written, os.path.exists and os.path.getsize > 0 are asserted per theme
-
-# output-directory and write guards
-$ python scripts/selfcontained.py C:/dsh-tmp/r25-outside
-[fail] output dir must be inside CWD          # exit=2 (cross-drive path rejected)
-$ python scripts/selfcontained.py build/link-out/out
-[fail] output dir must be inside CWD          # exit=2 (junction resolves outside CWD)
-$ python scripts/selfcontained.py scripts/selfcontained.py/child
-[fail] write failed: ...\scripts\selfcontained.py\child   # exit=3
-
-# forced CID failure drill (docs/checks/fallback.log)
-# [out] deck-nine-layouts.pptx; [warn] CJK CID unavailable; ASCII proof mode; fonts=Helvetica;
-# agenda=6 fit_lo=34 roles=9/13/6/2 pptx=9; exit 0
-
-# page-one screenshots: docs/evidence/ac3-selfcontained-default.png, -alt.png and -retheme.png
+# safety guards:
+# $ python scripts/selfcontained.py C:/dsh-tmp/r26outside
+# [fail] output dir must be inside CWD        # exit=2
+# $ python scripts/selfcontained.py ../r26escape
+# AssertionError: ../r26escape                # exit=1, nothing written (normpath keeps '..')
+# $ python scripts/selfcontained.py scripts/selfcontained.py/child
+# [fail] write failed: .../scripts/selfcontained.py/child   # exit=3
+# zip read asserts every name is relative and contains no '..'.

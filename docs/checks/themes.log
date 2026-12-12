@@ -2,16 +2,15 @@
 # environment: clean venv, Python 3.11.9, reportlab 5.1.3 only
 
 $ python scripts/selfcontained.py out
-[out] deck-nine-layouts.pptx
-SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 fit_lo=34 roles=9/13/6/2 xml=14 texts_ok=9 retheme=9 edges=4 pptx=9 fonts=STSong-Light)
+SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 roles=9/13/6/2 retheme=9 pptx_ok=9 fonts=STSong-Light)
 # exit=0
 
-# the script first writes two standard DrawingML clrScheme files, then parses them:
+# the script writes two standard DrawingML clrScheme files, then parses them:
 out/theme-default.xml  <a:dk1 val=1F2A44> <a:lt1 val=E8DCC8> <a:accent1 val=E4572E>
 out/theme-alt.xml      <a:dk1 val=20324F> <a:lt1 val=D9C7A8> <a:accent1 val=C2452C>
 
-# PDF and PPTX drawing read dk1 / lt1 / accent1 from those files; no theme hex literal is in the
-# drawing code. The nine-slide PPTX carries the same clrScheme as ppt/theme/theme1.xml.
+# PDF and PPTX drawing read dk1 / lt1 / accent1 from those files; the drawing code contains no
+# theme hex literal. The nine-slide PPTX carries the same clrScheme as ppt/theme/theme1.xml.
 
 # retheme proof: accent1 of theme-default.xml is edited to B23A1F, then out/retheme is rebuilt.
 out/retheme/theme.xml  accent1=B23A1F
@@ -22,14 +21,6 @@ retheme=9/9 layouts
 default [1F2A44 E8DCC8 E4572E] x 9
 alt     [20324F D9C7A8 C2452C] x 9
 retheme [1F2A44 E8DCC8 B23A1F] x 9
+synced=9
 
-# XML parts parsed by ElementTree: 14
-# layout text tuples validated: 9
-# adaptive name fit (current font, 172 mm): 30
-# boundary cases in visible_len and stringWidth: 4
-# forced CID failure: docs/checks/fallback.log, fonts=Helvetica, retheme=9, edges=4, exit 0
-
-# page-one screenshots
-docs/evidence/ac3-selfcontained-default.png   1467 x 825  (主色 1F2A44)
-docs/evidence/ac3-selfcontained-alt.png       1467 x 825  (主色 20324F)
-docs/evidence/ac3-selfcontained-retheme.png   1467 x 825  (强调色 B23A1F)
+# 9 PPTX pages, shape counts [3,2,2,2,2,4,3,1,2], 4 distinct combinations; 27 package parts.
