@@ -27,7 +27,7 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from theme import ROLES, fit_size, name_length, text_width  # noqa: E402
+from theme import ROLES, fit_size, name_length, name_ok, text_width  # noqa: E402
 import theme as theme_pkg  # noqa: E402
 
 MM = 25.4 / 72.0
@@ -103,8 +103,12 @@ def main():
                       if name_length(r["name"]) == 6 and "·" in r["name"])
     check("pure 6-hanzi name present (no separator)",
           len(pure_six) == 6 and name_length(pure_six) == 6, pure_six)
-    check("interpunct name counts as 6 hanzi, not 7",
-          len(dotted_six) == 7 and name_length(dotted_six) == 6, dotted_six)
+    check("name length counts code points, the interpunct included",
+          len(dotted_six) == 6 and name_length(dotted_six) == 6, dotted_six)
+    seven = "阿依古丽·艾山"
+    check("a 7 code point name is rejected, never squeezed to 6",
+          name_length(seven) == 7 and not name_ok(seven),
+          "%s -> %d" % (seven, name_length(seven)))
     roles_present = {r["role"] for r in rows}
     check("four roles in the data", roles_present == {"guest", "member", "staff", "media"},
           ", ".join(sorted(roles_present)))
@@ -199,6 +203,20 @@ def main():
             check("agenda %s (%s): %d time slots" % (name, folder, n),
                   len(times) == n, "%d found" % len(times))
 
+    # the generator is parametric: one PDF per layout holding 3,4,...,10 items
+    import agenda as agenda_pkg
+    for folder, size, label in (("a5", (148, 210), "A5"), ("strip", (100, 210), "strip")):
+        path = ROOT / "cards" / "agenda" / ("agenda-range-%s.pdf" % folder)
+        doc = fitz.open(str(path))
+        counts = [len(re.findall(r"\b\d{2}:\d{2}\b", p.get_text())) for p in doc]
+        page_mm = [(round(p.rect.width * MM, 1), round(p.rect.height * MM, 1)) for p in doc]
+        doc.close()
+        check("agenda range %s: one page per item count 3..10" % label,
+              counts == list(agenda_pkg.COUNTS), "counts %s" % counts)
+        check("agenda range %s: every page is %d x %d mm" % (label, size[0], size[1]),
+              all(near(w, size[0]) and near(h, size[1]) for w, h in page_mm),
+              "%s mm" % (page_mm[0],))
+
     # ---- signage
     sign = ROOT / "cards" / "signage" / "signage-a4.pdf"
     sz_sign, txt_sign = pdf_pages(sign)
@@ -271,6 +289,10 @@ def main():
           "pdf backend: reportlab" in build_log_text or
           "pdf backend: libreoffice" in build_log_text,
           next((l for l in build_log_text.splitlines() if l.startswith("pdf backend:")), "missing"))
+    check("build log records the font source it actually used",
+          "font: source=" in build_log_text and
+          ("assets: verified" in build_log_text or "assets/fonts not read" in build_log_text),
+          next((l for l in build_log_text.splitlines() if l.startswith("font:")), "missing"))
 
     # recolour proof in pixels: the cover panel colour must differ between themes
     shots = {}
@@ -281,6 +303,21 @@ def main():
         shots[theme] = px[:3]
     check("cover panel pixel differs between themes", shots["default"] != shots["alt"],
           "default %s vs alt %s" % (shots["default"], shots["alt"]))
+
+    # cross-format proof: the PPTX slides and the reportlab PDF pages must resolve
+    # the same theme tokens page by page, so the recolour proof is not PDF-only
+    sync = subprocess.run([sys.executable, str(ROOT / "scripts" / "crosscheck_deck.py")],
+                          cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+    sync_lines = (sync.stdout or "").strip().splitlines()
+    sync_tail = sync_lines[-1] if sync_lines else "no output"
+    check("deck PPTX and PDF resolve the same theme tokens on all 18 pages",
+          sync.returncode == 0 and sync_tail.startswith("DECK SYNC OK"), sync_tail)
+    sync_log = ROOT / "docs" / "checks" / "deck-sync.log"
+    sync_text = sync_log.read_text(encoding="utf-8") if sync_log.exists() else ""
+    check("deck-sync.log records both themes with zero colour problems",
+          "accent1=1F2A44 problems=0" in sync_text and
+          "accent1=7A1F2B problems=0" in sync_text,
+          "%d B" % sync_log.stat().st_size if sync_log.exists() else "missing")
 
     # ---- fonts: the bundle ships with the repo, and a machine without it still builds
     font_dir = ROOT / "assets" / "fonts"
@@ -351,7 +388,7 @@ def main():
             [sys.executable, str(ROOT / "scripts" / "build_all.py"),
              "--data", str(ROOT / "data" / "attendees.csv"),
              "--assets-dir", str(fonts_copy), "--out", str(tamper_root / "out"),
-             "--soffice", "none"],
+             "--font-source", "bundled", "--soffice", "none"],
             cwd=str(ROOT), capture_output=True, text=True, timeout=300)
         check("tampered font digest makes the build fail closed",
               flipped and bad.returncode != 0 and "ASSETS FAILED" in (bad.stdout + bad.stderr),
@@ -389,6 +426,50 @@ def main():
     fb_sizes, fb_text = pdf_pages(fallback_pdf)
     check("builtin fallback still draws Chinese text", "会员空间平台" in flat(fb_text),
           "%s mm" % (fb_sizes[0],))
+
+    # default path is builtin: register the CID face and prove no font file is read
+    import builtins
+    opened = []
+    real_open = builtins.open
+
+    def _spy(file, *a, **k):
+        opened.append(str(file))
+        return real_open(file, *a, **k)
+
+    builtins.open = _spy
+    try:
+        b_info = theme_pkg.register_fonts(source="builtin", force=True)
+    finally:
+        builtins.open = real_open
+    touched = [p for p in opened if "assets" in p.replace("\\", "/")]
+    check("builtin font source parses no file from assets/fonts",
+          b_info["mode"] == "builtin" and not touched,
+          "mode=%s, %d files opened" % (b_info["mode"], len(opened)))
+    theme_pkg.register_fonts(force=True)   # restore the bundled faces
+
+    bf_root = Path(tempfile.mkdtemp(prefix="2733-builtin-"))
+    try:
+        bf = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "build_all.py"),
+             "--data", str(ROOT / "data" / "attendees.csv"),
+             "--out", str(bf_root), "--soffice", "none", "--no-render",
+             "--font-source", "builtin"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+        bf_out = bf.stdout or ""
+        check("default build completes with the zero-binary font source",
+              bf.returncode == 0 and "FONT SOURCE=builtin" in bf_out
+              and "assets/fonts not read" in bf_out,
+              "exit %d" % bf.returncode)
+        bf_pdf = bf_root / "deck" / "member-space-platform-default.pdf"
+        doc = fitz.open(str(bf_pdf))
+        faces = [f[3] for f in doc[0].get_fonts()]
+        doc.close()
+        check("builtin deck PDF embeds no third-party face",
+              bf_pdf.exists() and not any("Noto" in f for f in faces)
+              and any("STSong" in f for f in faces),
+              ", ".join(faces))
+    finally:
+        shutil.rmtree(bf_root, ignore_errors=True)
 
     # offline proof of the AC2/AC3 numbers: standard library + reportlab only, so a
     # reviewer can reproduce the digest without LibreOffice, system fonts or network

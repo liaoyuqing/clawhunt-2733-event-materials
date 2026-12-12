@@ -1,7 +1,7 @@
-build_all start 2026-12-12T13:42:20
+build_all start 2026-12-12T14:12:17
 data: data/attendees.csv
 theme: default
-font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
+font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 assets: verified (2 fonts)
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
@@ -21,7 +21,7 @@ seat cards (no bleed): 30 pages
   fit: 诸葛清和 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
   fit: 上官若水 (4 chars) -> 104.0 pt, width 416.0 / limit 487.6, fits=True
   fit: 阿布都热合曼 (6 chars) -> 81.0 pt, width 486.0 / limit 487.6, fits=True
-  fit: 阿依古丽·艾山 (6 chars) -> 69.5 pt, width 486.5 / limit 487.6, fits=True
+  fit: 艾山·买买提 (6 chars) -> 81.0 pt, width 486.0 / limit 487.6, fits=True
   fit: 周岚 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
   fit: 赵启明 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
   fit: 孙铭泽 (3 chars) -> 104.0 pt, width 312.0 / limit 487.6, fits=True
@@ -41,6 +41,7 @@ badges (no bleed): 30 pages
 agenda source items: 10
 agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
 agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
 signage: 4 pages [210, 297] mm
 deck default: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-default.pptx
 deck alt: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-alt.pptx
@@ -49,9 +50,10 @@ deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 deck pdf default: 9 pages
 deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 deck pdf alt: 9 pages
+deck colour sync: ok
 evidence: ac1-badge-four-roles.png
 evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
-evidence: ac4 agenda sheets
+evidence: ac4 agenda sheets, agenda range 3..10
 evidence: font-check.png (bundled)
 evidence: signage-four-boards.png
 evidence: ac3-deck-nine-layouts-default.png

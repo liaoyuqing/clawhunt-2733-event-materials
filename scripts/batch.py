@@ -15,7 +15,8 @@ from reportlab.pdfgen.canvas import Canvas
 
 import pdfkit
 from pdfkit import mmpt
-from theme import (family, fit_size, hexcolor, name_length, register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, ROLES)
+from theme import (NAME_MAX, NAME_MIN, family, fit_size, hexcolor, name_length, name_ok,
+                   register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, ROLES)
 
 
 # --- seat-card geometry -------------------------------------------------------
@@ -52,10 +53,21 @@ class Attendee:
 
 
 def load_attendees(path) -> list:
+    """Read attendees.csv and enforce the 2-6 code point name rule.
+
+    The rule counts Unicode code points as they are, so an interpunct counts
+    like any other character: '艾山·买买提' is 6 and passes, '阿依古丽·艾山'
+    is 7 and is rejected instead of being silently squeezed.
+    """
     rows = []
     with open(path, encoding="utf-8", newline="") as fh:
         for row in csv.DictReader(fh):
-            rows.append(Attendee(**{k: (v or "").strip() for k, v in row.items()}))
+            who = Attendee(**{k: (v or "").strip() for k, v in row.items()})
+            if not name_ok(who.name):
+                raise SystemExit(
+                    f"{who.attendee_id}: name {who.name!r} has {name_length(who.name)} "
+                    f"code points, expected {NAME_MIN}-{NAME_MAX}")
+            rows.append(who)
     if not rows:
         raise SystemExit(f"no attendees in {path}")
     return rows

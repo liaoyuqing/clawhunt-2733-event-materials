@@ -1,33 +1,31 @@
-# Real output of three commands plus the metrics proof, captured on a machine with
-# no LibreOffice, no system CJK font and no network access. Run from the repo root.
-# Every block is followed by its exit code; expect exit=0 for all four.
+# offline proof, 2026-12-12, repo root, no network, no LibreOffice, no system font
+# python 3.11 / reportlab / python-pptx / PyMuPDF only (pip install -r requirements.txt)
 
 $ python scripts/verify_assets.py
 ok NotoSansSC-Regular.ttf  7699512 bytes
 ok NotoSansSC-Bold.ttf  7691816 bytes
-ASSETS OK (2 files)
-# exit=0
+ASSETS OK (2 files)  # exit 0
+
+$ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none --font-source bundled
+font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
+assets: verified (2 fonts)
+agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+deck colour sync: ok
+BUILD OK (62 lines logged)  # exit 0
 
 $ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none
-build_all start 2026-12-12T13:40:45
-data: data/attendees.csv
-... (27 lines) ...
-build_all done
-BUILD OK (60 lines logged)
-# exit=0
+FONT SOURCE=builtin (no third-party binary parsed)
+[skip] assets/fonts not read (FONT SOURCE=builtin)
+BUILD OK (64 lines logged)  # exit 0, default path, zero font files opened
+
+$ python scripts/crosscheck_deck.py
+default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
+alt: slides=9 pdf_pages=9 accent1=7A1F2B problems=0
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)  # exit 0
 
 $ python scripts/metrics_proof.py
-proof: python=3.11.9 reportlab=4.3.0
-faces: NotoSansSC-Regular.ttf 7699512 B / NotoSansSC-Bold.ttf 7691816 B
-... (33 lines) ...
-names=30 fits=30 themes=2
-METRICS PROOF OK (names=30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)
-# exit=0
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)  # exit 0
 
 $ python scripts/selfcheck.py
-selfcheck start
-[ok] attendees.csv has 30 rows  30 rows
-... (68 lines) ...
-[ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
-SELFCHECK OK (70 checks)
-# exit=0
+SELFCHECK OK (81 checks)  # exit 0

@@ -1,0 +1,3 @@
+default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
+alt: slides=9 pdf_pages=9 accent1=7A1F2B problems=0
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)

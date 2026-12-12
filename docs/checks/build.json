@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-12T13:42:20",
+  "built": "2026-12-12T14:12:17",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
@@ -41,8 +41,24 @@
     "regular": "NotoSansSC",
     "bold": "NotoSansSC-Bold",
     "mode": "bundled",
+    "source": "bundled",
     "regular_file": "assets/fonts/NotoSansSC-Regular.ttf",
     "bold_file": "assets/fonts/NotoSansSC-Bold.ttf"
+  },
+  "font_source": "bundled",
+  "agenda_range": {
+    "a5": "cards/agenda/agenda-range-a5.pdf",
+    "strip": "cards/agenda/agenda-range-strip.pdf",
+    "counts": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
   },
   "pdf_backend": "reportlab",
   "pdfs": {

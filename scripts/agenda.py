@@ -36,14 +36,15 @@ def _divider(y, row_h, speaker_off, title_off):
     return max((speaker_base + next_title) / 2.0, speaker_base - mmpt(3.5))
 
 
-def build_agenda_a5(out_path, count):
-    """A5 148 x 210 mm single side, count items (3..10)."""
-    register_fonts()
+A5_MM = (148, 210)
+STRIP_MM = (100, 210)
+COUNTS = tuple(range(3, 11))       # the whole 3-10 sweep, not just the two ends
+
+
+def _a5_page(c, count):
+    """Draw one A5 page holding count items onto an already open canvas."""
     items = load_items()[:count]
-    w, h = mmpt(148), mmpt(210)
-    c = Canvas(str(out_path), pagesize=(w, h))
-    c.setTitle("会员空间平台 · 大会议程 A5")
-    c.setAuthor("会员空间平台")
+    n = len(items)
     # brand row
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(14), mmpt(196), mmpt(3.2), mmpt(3.2), stroke=0, fill=1)
@@ -65,7 +66,6 @@ def build_agenda_a5(out_path, count):
     c.drawRightString(mmpt(134), mmpt(148.5), EVENT_VENUE)
     # rows
     top, bottom = 140.0, 24.0
-    n = len(items)
     row_h, start = _rows(n, top, bottom, 30.0)
     title_size = 22 if n <= 3 else (18 if n <= 4 else (15 if n <= 6 else (12 if n <= 8 else 9.8)))
     meta_size = 10.5 if n <= 3 else (9.5 if n <= 4 else (8.5 if n <= 6 else 7.5 if n <= 8 else 6.6))
@@ -93,19 +93,24 @@ def build_agenda_a5(out_path, count):
     c.drawString(mmpt(14), mmpt(10.5), BRAND_CN + " · " + EVENT_CN + " · 议程以现场为准")
     c.drawRightString(mmpt(134), mmpt(10.5), f"{n} 项议程")
     c.showPage()
-    c.save()
-    return {"path": str(out_path), "items": n, "page_mm": [148, 210]}
+    return {"items": n, "page_mm": list(A5_MM)}
 
 
-def build_agenda_strip(out_path, count):
-    """100 x 210 mm tall strip, same data, tighter type ramp."""
+def build_agenda_a5(out_path, count):
+    """A5 148 x 210 mm single side, count items (3..10)."""
     register_fonts()
+    c = Canvas(str(out_path), pagesize=(mmpt(A5_MM[0]), mmpt(A5_MM[1])))
+    c.setTitle("会员空间平台 · 大会议程 A5")
+    c.setAuthor("会员空间平台")
+    info = _a5_page(c, count)
+    c.save()
+    return {"path": str(out_path), **info}
+
+
+def _strip_page(c, count):
+    """Draw one 100 x 210 mm strip page holding count items."""
     items = load_items()[:count]
     n = len(items)
-    w, h = mmpt(100), mmpt(210)
-    c = Canvas(str(out_path), pagesize=(w, h))
-    c.setTitle("会员空间平台 · 大会议程长条")
-    c.setAuthor("会员空间平台")
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(10), mmpt(197), mmpt(3), mmpt(3), stroke=0, fill=1)
     pdfkit.draw_tracked(c, mmpt(14.5), mmpt(197.6), BRAND_CN, 7, hexcolor("#1F2A44"), mmpt(0.4))
@@ -149,8 +154,34 @@ def build_agenda_strip(out_path, count):
     c.drawString(mmpt(10), mmpt(9), BRAND_CN + " · " + EVENT_CN)
     c.drawRightString(mmpt(90), mmpt(9), f"{n} 项")
     c.showPage()
+    return {"items": n, "page_mm": list(STRIP_MM)}
+
+
+def build_agenda_strip(out_path, count):
+    """100 x 210 mm tall strip, same data, tighter type ramp."""
+    register_fonts()
+    c = Canvas(str(out_path), pagesize=(mmpt(STRIP_MM[0]), mmpt(STRIP_MM[1])))
+    c.setTitle("会员空间平台 · 大会议程长条")
+    c.setAuthor("会员空间平台")
+    info = _strip_page(c, count)
     c.save()
-    return {"path": str(out_path), "items": n, "page_mm": [100, 210]}
+    return {"path": str(out_path), **info}
+
+
+def build_agenda_range(out_path, layout="a5"):
+    """One PDF with one page per item count, 3 through 10."""
+    register_fonts()
+    size_mm = A5_MM if layout == "a5" else STRIP_MM
+    draw = _a5_page if layout == "a5" else _strip_page
+    c = Canvas(str(out_path), pagesize=(mmpt(size_mm[0]), mmpt(size_mm[1])))
+    c.setTitle("会员空间平台 · 大会议程 3 至 10 项")
+    c.setAuthor("会员空间平台")
+    pages = []
+    for n in COUNTS:
+        pages.append(draw(c, n)["items"])
+    c.save()
+    return {"path": str(out_path), "layout": layout, "pages": len(pages),
+            "counts": pages, "page_mm": list(size_mm)}
 
 
 def main(argv=None):

@@ -69,12 +69,18 @@ END_EN = "THANK YOU"
 END_LINE = "会员空间平台  ·  2026 会员大会"
 
 
+# deck.py paints through theme slots: SAND is ACCENT_2, INK is TEXT_2. The
+# theme writer maps accent2 -> secondary and dk2 -> primary, so the PDF uses
+# those resolved values; hairlines are the literal RGB gray used by deck.py.
+HAIRLINE_HEX = "#D8CDBA"
+
+
 def _palette(theme_name):
     p = THEMES[theme_name]
     return {
         "primary": p["primary"], "secondary": p["secondary"], "accent": p["accent"],
-        "ink": p["ink"], "sand": p["sand"], "line": p["line"], "muted": p["muted"],
-        "white": "#FFFFFF",
+        "ink": p["primary"], "sand": p["secondary"], "line": HAIRLINE_HEX,
+        "muted": p["muted"], "white": "#FFFFFF",
     }
 
 

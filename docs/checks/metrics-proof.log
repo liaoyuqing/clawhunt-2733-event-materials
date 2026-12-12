@@ -16,7 +16,7 @@ name=司马长风 chars=4 size=104.0 width=416.0 fits=True
 name=诸葛清和 chars=4 size=104.0 width=416.0 fits=True
 name=上官若水 chars=4 size=104.0 width=416.0 fits=True
 name=阿布都热合曼 chars=6 size=81.0 width=486.0 fits=True
-name=阿依古丽·艾山 chars=6 size=69.5 width=486.5 fits=True
+name=艾山·买买提 chars=6 size=81.0 width=486.0 fits=True
 name=周岚 chars=2 size=104.0 width=208.0 fits=True
 name=赵启明 chars=3 size=104.0 width=312.0 fits=True
 name=孙铭泽 chars=3 size=104.0 width=312.0 fits=True
@@ -34,4 +34,4 @@ name=林清和 chars=3 size=104.0 width=312.0 fits=True
 theme=default primary=#1F2A44 secondary=#E8DCC8 accent=#E4572E tokens=03252b37f1b4201a
 theme=alt primary=#7A1F2B secondary=#E8DCC8 accent=#E4572E tokens=e8542ea305b2be5c
 names=30 fits=30 themes=2
-METRICS PROOF OK (names=30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)

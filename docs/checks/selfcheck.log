@@ -3,11 +3,12 @@
 [ok] 2-character name present  张伟
 [ok] 6-character name present  阿布都热合曼
 [ok] pure 6-hanzi name present (no separator)  阿布都热合曼
-[ok] interpunct name counts as 6 hanzi, not 7  阿依古丽·艾山
+[ok] name length counts code points, the interpunct included  艾山·买买提
+[ok] a 7 code point name is rejected, never squeezed to 6  阿依古丽·艾山 -> 7
 [ok] four roles in the data  guest, media, member, staff
-[ok] no seat-card name overflows 172 mm  30 names, sizes 69.5-104.0 pt
+[ok] no seat-card name overflows 172 mm  30 names, sizes 81.0-104.0 pt
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
-[ok] interpunct name fits inside 172 mm  阿依古丽·艾山: 69.5 pt, 486.5 pt wide of 487.6
+[ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
@@ -32,6 +33,10 @@
 [ok] agenda 10 items (a5): 10 time slots  10 found
 [ok] agenda 10 items: strip 100 x 210 mm  (100.0, 210.0) mm
 [ok] agenda 10 items (strip): 10 time slots  10 found
+[ok] agenda range A5: one page per item count 3..10  counts [3, 4, 5, 6, 7, 8, 9, 10]
+[ok] agenda range A5: every page is 148 x 210 mm  (148.0, 210.0) mm
+[ok] agenda range strip: one page per item count 3..10  counts [3, 4, 5, 6, 7, 8, 9, 10]
+[ok] agenda range strip: every page is 100 x 210 mm  (100.0, 210.0) mm
 [ok] signage: 4 pages  4 pages
 [ok] signage: A4 210 x 297 mm  (210.0, 297.0) mm
 [ok] signage board present: 签到处
@@ -52,7 +57,10 @@
 [ok] deck pdf alt: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
 [ok] deck pdf alt: every .pptx paragraph is set in the PDF  64 paragraphs, 0 missing
 [ok] build log records which PDF backend ran  pdf backend: reportlab (soffice=absent)
+[ok] build log records the font source it actually used  font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 [ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
+[ok] deck PPTX and PDF resolve the same theme tokens on all 18 pages  DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+[ok] deck-sync.log records both themes with zero colour problems  177 B
 [ok] two OFL font faces ship in assets/fonts  NotoSansSC-Bold.ttf 7.3 MB, NotoSansSC-Regular.ttf 7.3 MB
 [ok] font licence text ships with the faces  OFL.txt 4585 chars
 [ok] resident face is the bundled one  bundled / NotoSansSC-Regular.ttf
@@ -64,9 +72,12 @@
 [ok] empty FONT_DIR still resolves a face  bundled
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
-[ok] offline metrics proof passes (no LibreOffice, no system font, no network)  =30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)
-[ok] metrics proof is deterministic (identical sha256 on a second run)  f5b8adc6c22a7ec527963a6)
-[ok] metrics-proof.log records the same digest it printed  2204 B
+[ok] builtin font source parses no file from assets/fonts  mode=builtin, 0 files opened
+[ok] default build completes with the zero-binary font source  exit 0
+[ok] builtin deck PDF embeds no third-party face  Helvetica, STSong-Light
+[ok] offline metrics proof passes (no LibreOffice, no system font, no network)  =30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)
+[ok] metrics proof is deterministic (identical sha256 on a second run)  a53461c570f4637eddba853)
+[ok] metrics-proof.log records the same digest it printed  2201 B
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (70 checks)
+SELFCHECK OK (81 checks)

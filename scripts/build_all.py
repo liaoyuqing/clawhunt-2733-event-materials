@@ -26,12 +26,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from agenda import build_agenda_a5, build_agenda_strip, load_items  # noqa: E402
+from agenda import build_agenda_a5, build_agenda_range, build_agenda_strip, load_items  # noqa: E402
 from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
 import deck_pdf  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
-from theme import register_fonts  # noqa: E402
+from theme import NAME_MAX, NAME_MIN, register_fonts  # noqa: E402
 from verify_assets import AssetError, verify as verify_assets  # noqa: E402
 
 SOFFICE_CANDIDATES = (
@@ -113,6 +113,12 @@ def main(argv=None):
     ap.add_argument("--no-render", action="store_true",
                     help="skip the PNG evidence sheets (PyMuPDF is an optional, "
                          "evidence-only dependency; SKIP_RENDER=1 does the same)")
+    ap.add_argument("--font-source", default="builtin", choices=["builtin", "bundled"],
+                    help="builtin (default) registers reportlab's CID face and parses "
+                         "no third-party font binary; bundled opts in to the pinned "
+                         "Noto Sans SC faces in assets/fonts")
+    ap.add_argument("--require-bundled-font", action="store_true",
+                    help="fail instead of warning when --font-source=bundled is unusable")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -121,14 +127,22 @@ def main(argv=None):
     log(lines, "build_all start " + started)
     log(lines, "data: " + args.data)
     log(lines, "theme: " + args.theme)
-    fonts = register_fonts()
-    log(lines, "font: mode=%s regular=%s bold=%s" % (
-        fonts["mode"], Path(fonts["regular_file"]).name or "-",
+    fonts = register_fonts(source=args.font_source, force=True)
+    log(lines, "font: source=%s mode=%s regular=%s bold=%s" % (
+        args.font_source, fonts["mode"],
+        Path(fonts["regular_file"]).name or "-",
         Path(fonts["bold_file"]).name or "-"))
+    if fonts["mode"] == "builtin":
+        log(lines, "FONT SOURCE=builtin (no third-party binary parsed)")
+    elif args.require_bundled_font and fonts["mode"] != "bundled":
+        print("FONTS FAILED: --require-bundled-font but mode=%s" % fonts["mode"])
+        return 1
 
     # fail closed before drawing anything: the fonts on disk must be the ones
     # the manifest pins, so a swapped binary can never end up in a PDF
-    if args.skip_asset_verify:
+    if args.font_source == "builtin":
+        log(lines, "[skip] assets/fonts not read (FONT SOURCE=builtin)")
+    elif args.skip_asset_verify:
         log(lines, "assets: verification skipped (--skip-asset-verify)")
     else:
         try:
@@ -180,6 +194,11 @@ def main(argv=None):
         st = build_agenda_strip(agenda_dir / ("agenda-strip-%d-items.pdf" % n), n)
         log(lines, "agenda %2d items: A5 %s mm / strip %s mm" % (
             n, a5["page_mm"], st["page_mm"]))
+    rng_a5 = build_agenda_range(agenda_dir / "agenda-range-a5.pdf", "a5")
+    rng_st = build_agenda_range(agenda_dir / "agenda-range-strip.pdf", "strip")
+    log(lines, "agenda range: %s..%s, %d pages, A5 %s mm / strip %s mm" % (
+        rng_a5["counts"][0], rng_a5["counts"][-1], rng_a5["pages"],
+        rng_a5["page_mm"], rng_st["page_mm"]))
 
     # 4. signage, four A4 boards
     sign = build_signage(sign_dir / "signage-a4.pdf")
@@ -209,6 +228,17 @@ def main(argv=None):
                 theme, drawn["slides"], drawn["size_pt"], drawn["size_in"]))
         pdfs[theme] = pdf
         log(lines, "deck pdf %s: %d pages" % (theme, _pdf_pages(pdf)))
+
+    # 5b. cross-format colour sync: every slide's resolved theme tokens must be
+    # exactly the palette tokens its PDF page paints. Pure stdlib + zipfile, so
+    # it runs even when rendering is skipped and needs no office viewer.
+    import crosscheck_deck
+    sync_rc = crosscheck_deck.main(["--deck-dir", str(deck_dir),
+                                    "--log", str(out / "docs" / "checks" / "deck-sync.log")])
+    log(lines, "deck colour sync: " + ("ok" if sync_rc == 0 else "FAILED"))
+    if sync_rc != 0:
+        print("DECK SYNC FAILED")
+        return 1
 
     # 6. evidence renders
     # PNGs are proof artifacts, never inputs: PyMuPDF is imported here and only
@@ -291,7 +321,14 @@ def main(argv=None):
                          cols=2, caption="AC4 议程单 A5：3 项与 10 项")
     contact_sheet([str(st_3), str(st_10)], ev / "ac4-agenda-strip-3-and-10.png",
                          cols=2, caption="AC4 议程单 100x210 长条：3 项与 10 项")
-    ev_log("ac4 agenda sheets")
+    range_shots = []
+    for i, n in enumerate(rng_a5["counts"]):
+        p = ev / ("agenda-a5-%d-items.png" % n)
+        render_page(agenda_dir / "agenda-range-a5.pdf", i, p, dpi=110)
+        range_shots.append(str(p))
+    contact_sheet(range_shots, ev / "ac4-agenda-range-3-to-10.png", cols=4,
+                         caption="AC4 议程单 3 至 10 项逐档（A5）")
+    ev_log("ac4 agenda sheets, agenda range 3..10")
 
     # font proof: the Chinese in the exported PDFs is set with the bundled face
     proof = ev / "font-check.png"
@@ -348,6 +385,9 @@ def main(argv=None):
         "badges": dict(badge, path=pp(badge["path"])),
         "signage": dict(sign, path=pp(sign["path"])),
         "fonts": fonts_rel,
+        "font_source": args.font_source,
+        "agenda_range": {"a5": pp(rng_a5["path"]), "strip": pp(rng_st["path"]),
+                         "counts": rng_a5["counts"]},
         "pdf_backend": backend,
         "pdfs": {k: pp(v) for k, v in pdfs.items()},
         "decks": {k: {"slides": v["slides"], "path": pp(v["path"]), "size_in": v["size_in"]}

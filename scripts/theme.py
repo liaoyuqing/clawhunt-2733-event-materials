@@ -78,6 +78,9 @@ BUNDLED = ROOT / "assets" / "fonts"
 FONT_FAMILY = REGULAR_NAME
 FONT_BOLD = BOLD_NAME
 FONT_MODE = "unset"          # bundled | env | system | builtin
+FONT_SOURCE = "bundled"      # bundled = opt-in file faces; builtin = CID face, no file
+NAME_MIN = 2                 # the 2-6 rule counts code points, nothing is exempt
+NAME_MAX = 6
 FONT_FILES: dict = {}
 FONT_INFO: dict = {}
 
@@ -182,10 +185,26 @@ def find_fonts(dirs=None, use_repo: bool = True, use_system: bool = True) -> dic
 
 
 def register_fonts(force: bool = False, dirs=None, use_repo: bool = True,
-                   use_system: bool = True) -> dict:
-    """Register the CJK faces used by every reportlab document."""
-    global FONT_FAMILY, FONT_BOLD, FONT_MODE
-    if not force and FONT_MODE != "unset":
+                   use_system: bool = True, source: str | None = None) -> dict:
+    """Register the CJK faces used by every reportlab document.
+
+    source="builtin" never opens a font file: reportlab's CID face STSong-Light
+    is used instead, so a default build parses no third-party binary at all.
+    source="bundled" (the historical behaviour) resolves the OFL faces from
+    assets/fonts and falls back to the built-in face if they are unusable.
+    """
+    global FONT_FAMILY, FONT_BOLD, FONT_MODE, FONT_SOURCE
+    src = source or FONT_SOURCE
+    if not force and FONT_MODE != "unset" and (source is None or source == FONT_SOURCE):
+        return FONT_INFO
+    if src == "builtin":
+        from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+        pdfmetrics.registerFont(UnicodeCIDFont(FONT_BUILTIN))
+        FONT_FAMILY = FONT_BOLD = FONT_BUILTIN
+        FONT_MODE = FONT_SOURCE = "builtin"
+        FONT_FILES.clear()
+        FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD, "mode": "builtin",
+                          "source": "builtin", "regular_file": "", "bold_file": ""})
         return FONT_INFO
     found = find_fonts(dirs, use_repo, use_system)
     regular, bold, mode = found["regular"], found["bold"], found["mode"]
@@ -196,20 +215,21 @@ def register_fonts(force: bool = False, dirs=None, use_repo: bool = True,
             pdfmetrics.registerFontFamily(REGULAR_NAME, normal=REGULAR_NAME,
                                           bold=BOLD_NAME)
             FONT_FAMILY, FONT_BOLD, FONT_MODE = REGULAR_NAME, BOLD_NAME, mode
+            FONT_SOURCE = "bundled"
             FONT_FILES.update({"regular": Path(regular), "bold": Path(bold)})
             FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD,
-                              "mode": mode, "regular_file": str(regular),
-                              "bold_file": str(bold)})
+                              "mode": mode, "source": "bundled",
+                              "regular_file": str(regular), "bold_file": str(bold)})
             return FONT_INFO
         except Exception as exc:
             print("[warn] font registration failed (%s), falling back to builtin" % exc)
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     pdfmetrics.registerFont(UnicodeCIDFont(FONT_BUILTIN))
     FONT_FAMILY = FONT_BOLD = FONT_BUILTIN
-    FONT_MODE = "builtin"
+    FONT_MODE = FONT_SOURCE = "builtin"
     FONT_FILES.clear()
     FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD, "mode": "builtin",
-                      "regular_file": "", "bold_file": ""})
+                      "source": "builtin", "regular_file": "", "bold_file": ""})
     print("[warn] bundled font missing, falling back to builtin " + FONT_BUILTIN)
     return FONT_INFO
 
@@ -244,8 +264,12 @@ def fit_size(text: str, max_width_pt: float, max_size: float, min_size: float,
     return min_size
 
 def name_length(name: str) -> int:
-    """Characters counted by the 2-6 rule (interpunct separator excluded)."""
-    return len(name.replace("·", "").replace("・", ""))
+    """Length under the 2-6 rule: Unicode code points, no character is exempt."""
+    return len(name)
+
+
+def name_ok(name: str) -> bool:
+    return NAME_MIN <= name_length(name) <= NAME_MAX
 
 def stable_digest(text: str, length: int = 8) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:length]
