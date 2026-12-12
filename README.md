@@ -86,33 +86,33 @@ python scripts/build_all.py --data data/attendees.csv --theme alt --font-source 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
 | `python scripts/build_all.py --data data/attendees.csv --theme default --font-source bundled` | 18,442 B | `BUILD OK (62 lines logged)` | `docs/checks/build.log`（62 行，3,887 B）、`docs/checks/build.json`（1,825 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 26,124 B | `SELFCHECK OK (81 checks)`，退出码 0 | `docs/checks/selfcheck.log`（5,844 B）|
+| `python scripts/selfcheck.py` | 28,922 B | `SELFCHECK OK (85 checks)`，退出码 0 | `docs/checks/selfcheck.log`（6,198 B）|
 | `python scripts/crosscheck_deck.py` | 6,044 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 5,135 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,201 B）|
 
-`docs/checks/offline-proof.log`（1,453 B）把五条自证命令的逐字输出存成一份：`verify_assets.py` →
-`ASSETS OK (2 files)`、bundled 构建 → `BUILD OK (62 lines logged)`、builtin 构建 →
-`BUILD OK (64 lines logged)` 且日志里 `FONT SOURCE=builtin (no third-party binary parsed)`、
-`crosscheck_deck.py` → `DECK SYNC OK (…)`、`selfcheck.py` → `SELFCHECK OK (81 checks)`；
+`docs/checks/offline-proof.log`（1,774 B）把五条自证命令的逐字输出存成一份：`verify_assets.py` →
+`ASSETS OK (2 files)`、bundled 构建 → `BUILD OK (62 lines logged)`（即提交的 `build.log`）、builtin 构建 →
+`BUILD OK (63 lines logged)` 且日志里 `FONT SOURCE=builtin (no third-party binary parsed)`、
+`crosscheck_deck.py` → `DECK SYNC OK (…)`、`selfcheck.py` → `SELFCHECK OK (85 checks)`；两种字体顺序各跑一次 selfcheck，末行都是 85 checks；
 全部 exit 0，都不需要 LibreOffice、不需要系统字体、不需要网络。
 
 `docs/checks/no-render.log`（1,687 B）是一次真实 `--no-render` 构建的完整输出：末行 `BUILD OK`，
 随后一行 `# exit=0 png_files=0`，说明跳过 PyMuPDF 取证后 PDF 仍然齐全、只是没有 PNG。
 `selfcheck.py` 里也有一条断言在临时目录复跑同一路径（`exit 0, png=0, deck pdf=True`）。
 
-`selfcheck.py` 的 81 项断言分十一组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206
+`selfcheck.py` 的 85 项断言分十二组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206
 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、姓名按 Unicode 码点 2–6、纯 6 与
 「6 码点含间隔号」两例宽度不越界、7 码点姓名必须被拒、30 张席位卡无越界）、角色（胸牌四类中英文字标签都在）、
 议程（3 项与 10 项页的时间槽数量 + `agenda-range-*.pdf` 每页项数恰为 3..10）、主题与字体（封面同点像素两版不等、
 bundled 模式取自 `assets/fonts`、builtin 模式不打开任何字体文件且 PDF 不含 Noto 面）、
-双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录 PDF 后端与字体来源）、
+双后端一致（自检先用 bundled 面重建一套参考件，再从 PDF 文本层逐段覆盖 `.pptx` 文字；builtin 的 CID 面无 ToUnicode，改从 drawString 收集的 `TEXT LAYER=ops` 断言 30/30 姓名与四类标签；`build.log` 记录 PDF 后端与字体来源）、
 跨格式颜色一致（`DECK SYNC OK` 且日志两主题 `problems=0`）、
 资产完整性（`verify_assets.py` 通过、两档 ttf 的 SHA-256 与字节数同三列清单逐字一致、
 `PROVENANCE.md` 记录上游主文件与重建步骤、篡改清单后 bundled 构建必须 fail-closed）、
 离线证明（`metrics_proof.py` 两次 sha256 相同、日志记录同一摘要、`--no-render` 构建仍有 PDF 且 PNG 数为 0）。
 
-其余脚本体量：`theme.py` 10,804 B、`deck.py` 18,068 B、`deck_pdf.py` 13,460 B、`batch.py` 11,026 B、
+其余脚本体量：`theme.py` 10,804 B、`deck.py` 18,068 B、`deck_pdf.py` 13,460 B、`batch.py` 11,923 B、
 `agenda.py` 8,537 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`verify_assets.py` 3,031 B、
 `metrics_proof.py` 5,135 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
 

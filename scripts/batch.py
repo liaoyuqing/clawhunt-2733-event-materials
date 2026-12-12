@@ -115,7 +115,29 @@ def _panel_face(c, x, y, w, h, a, fit_log):
     c.restoreState()
 
 
-def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None) -> dict:
+def _record_text(c, sink):
+    """Collect every string a face draws into an optional sink list.
+
+    The builtin font source is a reportlab CID face (STSong-Light) whose PDF has
+    no ToUnicode map, so text cannot be recovered from the PDF. Recording the
+    drawString arguments at generation time proves text coverage on that path.
+    """
+    if sink is None:
+        return
+    for name in ("drawString", "drawCentredString", "drawRightString"):
+        original = getattr(c, name)
+
+        def spy(*args, _orig=original, **kwargs):
+            text = args[2] if len(args) >= 3 else kwargs.get("text", "")
+            if isinstance(text, str):
+                sink.append(text)
+            return _orig(*args, **kwargs)
+
+        setattr(c, name, spy)
+
+
+def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None,
+                     text_sink=None) -> dict:
     """Tent imposition: one flat sheet, two faces, one fold at half height.
 
     The flat sheet is 200 x 200 mm (face width x two face heights). The back
@@ -134,6 +156,7 @@ def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None) -
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(out), pagesize=page)
+    _record_text(c, text_sink)
     c.setTitle("会员空间平台 · 席位卡")
     c.setAuthor("会员空间平台")
     for a in attendees:
@@ -209,7 +232,7 @@ def _badge_face(c, a, x, y) -> None:
     c.restoreState()
 
 
-def build_badges(csv_path, out_path, bleed=True, pages=None) -> dict:
+def build_badges(csv_path, out_path, bleed=True, pages=None, text_sink=None) -> dict:
     register_fonts()
     attendees = list(pages if pages is not None else load_attendees(csv_path))
     trim_w, trim_h = 90.0, 120.0
@@ -218,6 +241,7 @@ def build_badges(csv_path, out_path, bleed=True, pages=None) -> dict:
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(out), pagesize=page)
+    _record_text(c, text_sink)
     c.setTitle("会员空间平台 · 参会胸牌")
     c.setAuthor("会员空间平台")
     for a in attendees:

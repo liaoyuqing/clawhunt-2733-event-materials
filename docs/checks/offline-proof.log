@@ -1,23 +1,30 @@
 # offline proof, 2026-12-12, repo root, no network, no LibreOffice, no system font
 # python 3.11 / reportlab / python-pptx / PyMuPDF only (pip install -r requirements.txt)
+# font source matrix: builtin = default, parses no third-party binary;
+#                     bundled = shipped Noto Sans SC, sha256 fail-closed before drawing
 
 $ python scripts/verify_assets.py
 ok NotoSansSC-Regular.ttf  7699512 bytes
 ok NotoSansSC-Bold.ttf  7691816 bytes
 ASSETS OK (2 files)  # exit 0
 
+$ python scripts/build_all.py --data data/attendees.csv --soffice none   # default = builtin
+font: source=builtin mode=builtin regular=- bold=-
+FONT SOURCE=builtin (no third-party binary parsed)
+[skip] assets/fonts not read (FONT SOURCE=builtin)
+BUILD OK (63 lines logged)  # exit 0
+
+$ python scripts/selfcheck.py   # tree last built with builtin
+TEXT LAYER=ops (builtin CID, no ToUnicode): 30/30 names and four role labels on the draw-op sink
+SELFCHECK OK (85 checks)  # exit 0
+
 $ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none --font-source bundled
 font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 assets: verified (2 fonts)
-agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
-DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
-deck colour sync: ok
-BUILD OK (62 lines logged)  # exit 0
+BUILD OK (62 lines logged)  # exit 0; committed docs/checks/build.log is this run
 
-$ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none
-FONT SOURCE=builtin (no third-party binary parsed)
-[skip] assets/fonts not read (FONT SOURCE=builtin)
-BUILD OK (64 lines logged)  # exit 0, default path, zero font files opened
+$ python scripts/selfcheck.py   # bundled tree; reads text back from the PDF text layer
+SELFCHECK OK (85 checks)  # exit 0
 
 $ python scripts/crosscheck_deck.py
 default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
@@ -26,6 +33,3 @@ DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)  # exit 0
 
 $ python scripts/metrics_proof.py
 METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)  # exit 0
-
-$ python scripts/selfcheck.py
-SELFCHECK OK (81 checks)  # exit 0

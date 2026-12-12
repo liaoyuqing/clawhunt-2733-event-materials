@@ -136,9 +136,27 @@ def main():
     check("shorter name gets a larger size", sizes[two] > sizes[six],
           "%s %.1f pt vs %s %.1f pt" % (two, sizes[two], six, sizes[six]))
 
+    # ---- reference artifacts in the bundled faces
+    # The committed PDFs may have been produced by either font source; the builtin
+    # CID face has no ToUnicode map, so text cannot be read back from those PDFs.
+    # Rebuild a reference set here with the bundled faces and read text from it.
+    ref_root = ROOT / "build" / "_selfcheck_ref"
+    shutil.rmtree(ref_root, ignore_errors=True)
+    ref_build = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_all.py"),
+         "--data", str(data), "--out", str(ref_root), "--soffice", "none",
+         "--no-render", "--font-source", "bundled"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+    check("selfcheck rebuilds a bundled-face reference set", ref_build.returncode == 0,
+          "exit %d" % ref_build.returncode)
+
+    def ref(rel):
+        return ref_root / rel
+
     # ---- seat cards
     seat = ROOT / "cards" / "venue" / "seat-cards-30-bleed.pdf"
-    sizes_s, text_s = pdf_pages(seat)
+    sizes_s, _ = pdf_pages(seat)
+    _, text_s = pdf_pages(ref("cards/venue/seat-cards-30-bleed.pdf"))
     check("seat cards: 30 pages", len(sizes_s) == 30, "%d pages" % len(sizes_s))
     check("seat cards: 206 x 206 mm with bleed",
           all(near(w, 206) and near(h, 206) for w, h in sizes_s),
@@ -177,7 +195,8 @@ def main():
 
     # ---- badges
     badge = ROOT / "cards" / "badges" / "badges-30-bleed.pdf"
-    sizes_b, text_b = pdf_pages(badge)
+    sizes_b, _ = pdf_pages(badge)
+    _, text_b = pdf_pages(ref("cards/badges/badges-30-bleed.pdf"))
     check("badges: 30 pages", len(sizes_b) == 30, "%d pages" % len(sizes_b))
     check("badges: 96 x 126 mm with bleed",
           all(near(w, 96) and near(h, 126) for w, h in sizes_b), "%s mm" % (sizes_b[0],))
@@ -196,7 +215,8 @@ def main():
         for folder, size, label in (("a5", (148, 210), "A5 148 x 210 mm"),
                                     ("strip", (100, 210), "strip 100 x 210 mm")):
             path = ROOT / "cards" / "agenda" / ("agenda-%s-%d-items.pdf" % (folder, n))
-            sz, txt = pdf_pages(path)
+            sz, _ = pdf_pages(path)
+            _, txt = pdf_pages(ref("cards/agenda/agenda-%s-%d-items.pdf" % (folder, n)))
             check("agenda %s: %s" % (name, label), near(sz[0][0], size[0]) and
                   near(sz[0][1], size[1]), "%s mm" % (sz[0],))
             times = re.findall(r"\b\d{2}:\d{2}\b", txt)
@@ -208,9 +228,11 @@ def main():
     for folder, size, label in (("a5", (148, 210), "A5"), ("strip", (100, 210), "strip")):
         path = ROOT / "cards" / "agenda" / ("agenda-range-%s.pdf" % folder)
         doc = fitz.open(str(path))
-        counts = [len(re.findall(r"\b\d{2}:\d{2}\b", p.get_text())) for p in doc]
         page_mm = [(round(p.rect.width * MM, 1), round(p.rect.height * MM, 1)) for p in doc]
         doc.close()
+        ref_doc = fitz.open(str(ref("cards/agenda/agenda-range-%s.pdf" % folder)))
+        counts = [len(re.findall(r"\b\d{2}:\d{2}\b", p.get_text())) for p in ref_doc]
+        ref_doc.close()
         check("agenda range %s: one page per item count 3..10" % label,
               counts == list(agenda_pkg.COUNTS), "counts %s" % counts)
         check("agenda range %s: every page is %d x %d mm" % (label, size[0], size[1]),
@@ -219,7 +241,8 @@ def main():
 
     # ---- signage
     sign = ROOT / "cards" / "signage" / "signage-a4.pdf"
-    sz_sign, txt_sign = pdf_pages(sign)
+    sz_sign, _ = pdf_pages(sign)
+    _, txt_sign = pdf_pages(ref("cards/signage/signage-a4.pdf"))
     check("signage: 4 pages", len(sz_sign) == 4, "%d pages" % len(sz_sign))
     check("signage: A4 210 x 297 mm",
           all(near(w, 210) and near(h, 297) for w, h in sz_sign), "%s mm" % (sz_sign[0],))
@@ -260,7 +283,8 @@ def main():
 
     for theme in ("default", "alt"):
         pdf = ROOT / "deck" / ("member-space-platform-%s.pdf" % theme)
-        sz, txt = pdf_pages(pdf)
+        sz, _ = pdf_pages(pdf)
+        _, txt = pdf_pages(ref("deck/member-space-platform-%s.pdf" % theme))
         check("deck pdf %s: 9 slides at 16:9" % theme, len(sz) == 9 and
               near(sz[0][0] / MM, 960, 1) and near(sz[0][1] / MM, 540, 1),
               "%d pages, %.1f x %.1f pt" % (len(sz), sz[0][0] / MM, sz[0][1] / MM))
@@ -445,6 +469,32 @@ def main():
     check("builtin font source parses no file from assets/fonts",
           b_info["mode"] == "builtin" and not touched,
           "mode=%s, %d files opened" % (b_info["mode"], len(opened)))
+
+    # A CID face has no ToUnicode map, so the PDF text layer is not readable on
+    # this path. Record the strings handed to drawString/drawCentredString and
+    # assert the same coverage the bundled path proves by extracting text.
+    import batch as batch_pkg
+    ops_root = ROOT / "build" / "_selfcheck_builtin"
+    ops_root.mkdir(parents=True, exist_ok=True)
+    seat_sink, badge_sink = [], []
+    seat_ops = ops_root / "seat-cards-30-bleed.pdf"
+    badge_ops = ops_root / "badges-30-bleed.pdf"
+    batch_pkg.build_seat_cards(data, seat_ops, bleed=True, text_sink=seat_sink)
+    batch_pkg.build_badges(data, badge_ops, bleed=True, text_sink=badge_sink)
+    flat_ops = flat("\n".join(seat_sink))
+    ops_missing = [r["name"] for r in rows if flat(r["name"]) not in flat_ops]
+    check("builtin: every attendee name reaches the canvas (ops sink)",
+          not ops_missing,
+          "%d/%d names, TEXT LAYER=ops (builtin CID, no ToUnicode)"
+          % (len(rows) - len(ops_missing), len(rows)))
+    sizes_ops, _ = pdf_pages(seat_ops)
+    check("builtin: seat card is still 206 x 206 mm",
+          len(sizes_ops) == 30 and all(near(w, 206) and near(h, 206) for w, h in sizes_ops),
+          "%s mm" % (sizes_ops[0],))
+    flat_bops = flat("\n".join(badge_sink))
+    check("builtin: four role labels reach the canvas (ops sink)",
+          all(flat(m["cn"] + m["en"]) in flat_bops for m in ROLES.values()),
+          "TEXT LAYER=ops (builtin CID, no ToUnicode)")
     theme_pkg.register_fonts(force=True)   # restore the bundled faces
 
     bf_root = Path(tempfile.mkdtemp(prefix="2733-builtin-"))
