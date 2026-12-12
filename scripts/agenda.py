@@ -12,9 +12,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 import pdfkit
 from pdfkit import mmpt
-from theme import (BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_EN, EVENT_VENUE,
-                   FONT_BOLD, FONT_FAMILY, fit_size, hexcolor, register_fonts,
-                   text_width)
+from theme import (family, fit_size, hexcolor, register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_EN, EVENT_VENUE)
 
 AGENDA_FILE = Path(__file__).resolve().parents[1] / "data" / "agenda.json"
 
@@ -53,14 +51,14 @@ def build_agenda_a5(out_path, count):
     pdfkit.draw_tracked(c, mmpt(134), mmpt(196.6), EVENT_EN, 6, hexcolor("#6E7480"),
                         mmpt(0.5), align="right")
     # title block
-    c.setFont(FONT_BOLD, 30)
+    c.setFont(family(True), 30)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(14), mmpt(168), "大会议程")
     pdfkit.draw_tracked(c, mmpt(14.6), mmpt(159.5), "AGENDA", 8.5, hexcolor("#E4572E"),
                         mmpt(2.2), bold=True)
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(14), mmpt(155.5), mmpt(120), mmpt(0.8), stroke=0, fill=1)
-    c.setFont(FONT_FAMILY, 8.5)
+    c.setFont(family(False), 8.5)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(14), mmpt(148.5), EVENT_DATE)
     c.setFillColor(hexcolor("#6E7480"))
@@ -76,13 +74,13 @@ def build_agenda_a5(out_path, count):
     for i, item in enumerate(items):
         y = mmpt(start - i * row_h)
         c.setFillColor(hexcolor("#1F2A44"))
-        c.setFont(FONT_BOLD, meta_size + 0.5)
+        c.setFont(family(True), meta_size + 0.5)
         c.drawString(mmpt(14), y - mmpt(t_off), item["time"])
         tsize = fit_size(item["title"], mmpt(96), title_size, 7.0, bold=True, step=0.5)
-        c.setFont(FONT_BOLD, tsize)
+        c.setFont(family(True), tsize)
         c.setFillColor(hexcolor("#1F2A44"))
         c.drawString(mmpt(40), y - mmpt(t_off), item["title"])
-        c.setFont(FONT_FAMILY, meta_size)
+        c.setFont(family(False), meta_size)
         c.setFillColor(hexcolor("#6E7480"))
         c.drawString(mmpt(40), y - mmpt(s_off), item["speaker"])
         if i < n - 1:
@@ -90,7 +88,7 @@ def build_agenda_a5(out_path, count):
             pdfkit.rule(c, mmpt(14), yy, mmpt(134), yy, hexcolor("#D8CDBA"), 0.4)
     # footer
     pdfkit.rule(c, mmpt(14), mmpt(16), mmpt(134), mmpt(16), hexcolor("#D8CDBA"), 0.5)
-    c.setFont(FONT_FAMILY, 6.2)
+    c.setFont(family(False), 6.2)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawString(mmpt(14), mmpt(10.5), BRAND_CN + " · " + EVENT_CN + " · 议程以现场为准")
     c.drawRightString(mmpt(134), mmpt(10.5), f"{n} 项议程")
@@ -111,18 +109,18 @@ def build_agenda_strip(out_path, count):
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(10), mmpt(197), mmpt(3), mmpt(3), stroke=0, fill=1)
     pdfkit.draw_tracked(c, mmpt(14.5), mmpt(197.6), BRAND_CN, 7, hexcolor("#1F2A44"), mmpt(0.4))
-    c.setFont(FONT_BOLD, 25)
+    c.setFont(family(True), 25)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(10), mmpt(177), "大会议程")
     pdfkit.draw_tracked(c, mmpt(10.4), mmpt(170), "AGENDA", 7.5, hexcolor("#E4572E"),
                         mmpt(1.8), bold=True)
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(10), mmpt(166.5), mmpt(80), mmpt(0.7), stroke=0, fill=1)
-    c.setFont(FONT_FAMILY, 7)
+    c.setFont(family(False), 7)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(10), mmpt(160.5), EVENT_DATE)
     c.setFillColor(hexcolor("#6E7480"))
-    c.setFont(FONT_FAMILY, 6.4)
+    c.setFont(family(False), 6.4)
     c.drawString(mmpt(10), mmpt(155.5), EVENT_VENUE)
     top, bottom = 148.0, 22.0
     row_h, start = _rows(n, top, bottom, 34.0)
@@ -132,21 +130,21 @@ def build_agenda_strip(out_path, count):
     s_off = min(title_off + max(3.2, 6.3 * (25.4 / 72) * 1.55), row_h - 1.3)
     for i, item in enumerate(items):
         y = mmpt(start - i * row_h)
-        c.setFont(FONT_BOLD, 7.2)
+        c.setFont(family(True), 7.2)
         c.setFillColor(hexcolor("#E4572E"))
         c.drawString(mmpt(10), y - mmpt(4.6), item["time"])
         tsize = fit_size(item["title"], mmpt(78), title_size, 6.4, bold=True, step=0.5)
-        c.setFont(FONT_BOLD, tsize)
+        c.setFont(family(True), tsize)
         c.setFillColor(hexcolor("#1F2A44"))
         c.drawString(mmpt(10), y - mmpt(title_off), item["title"])
-        c.setFont(FONT_FAMILY, 6.3)
+        c.setFont(family(False), 6.3)
         c.setFillColor(hexcolor("#6E7480"))
         c.drawString(mmpt(10), y - mmpt(s_off), item["speaker"])
         if i < n - 1:
             yy = _divider(y, row_h, s_off, t_off)
             pdfkit.rule(c, mmpt(10), yy, mmpt(90), yy, hexcolor("#D8CDBA"), 0.35)
     pdfkit.rule(c, mmpt(10), mmpt(14), mmpt(90), mmpt(14), hexcolor("#D8CDBA"), 0.5)
-    c.setFont(FONT_FAMILY, 5.8)
+    c.setFont(family(False), 5.8)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawString(mmpt(10), mmpt(9), BRAND_CN + " · " + EVENT_CN)
     c.drawRightString(mmpt(90), mmpt(9), f"{n} 项")

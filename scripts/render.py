@@ -13,7 +13,8 @@ def render_page(pdf_path, page_index, out_path, dpi=150, clip=None):
     doc = fitz.open(str(pdf_path))
     page = doc[page_index]
     if clip:
-        page.set_cropbox(fitz.Rect(*clip))
+        # clamp the requested window to the page so a slightly oversized crop is harmless
+        page.set_cropbox(fitz.Rect(*clip) & page.rect)
     pix = page.get_pixmap(dpi=dpi, alpha=False)
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)

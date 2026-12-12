@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-12T10:36:11",
+  "built": "2026-12-12T10:57:05",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
@@ -27,6 +27,13 @@
       210,
       297
     ]
+  },
+  "fonts": {
+    "regular": "NotoSansSC",
+    "bold": "NotoSansSC-Bold",
+    "mode": "bundled",
+    "regular_file": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\assets\\fonts\\NotoSansSC-Regular.ttf",
+    "bold_file": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\assets\\fonts\\NotoSansSC-Bold.ttf"
   },
   "decks": {
     "default": {

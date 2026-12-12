@@ -25,6 +25,7 @@ from agenda import build_agenda_a5, build_agenda_strip, load_items  # noqa: E402
 from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
+from theme import register_fonts  # noqa: E402
 
 SOFFICE = Path("C:/Program Files/LibreOffice/program/soffice.exe")
 
@@ -62,6 +63,10 @@ def main(argv=None):
     log(lines, "build_all start " + started)
     log(lines, "data: " + args.data)
     log(lines, "theme: " + args.theme)
+    fonts = register_fonts()
+    log(lines, "font: mode=%s regular=%s bold=%s" % (
+        fonts["mode"], Path(fonts["regular_file"]).name or "-",
+        Path(fonts["bold_file"]).name or "-"))
 
     attendees = load_attendees(args.data)
     log(lines, "attendees: %d rows, roles: %s" % (
@@ -171,6 +176,12 @@ def main(argv=None):
                          cols=2, caption="AC4 议程单 100x210 长条：3 项与 10 项")
     log(lines, "evidence: ac4 agenda sheets")
 
+    # font proof: the Chinese in the exported PDFs is set with the bundled face
+    proof = ev / "font-check.png"
+    render.render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, proof, dpi=200,
+                       clip=(0, 0, 420, 250))
+    log(lines, "evidence: font-check.png (%s)" % fonts["mode"])
+
     sign_shots = [str(ev / ("signage-%d.png" % i)) for i in range(len(SIGNAGE_CARDS))]
     for i, path in enumerate(sign_shots):
         render.render_page(sign_dir / "signage-a4.pdf", i, path, dpi=110)
@@ -207,6 +218,7 @@ def main(argv=None):
         "seat_cards": seat,
         "badges": badge,
         "signage": sign,
+        "fonts": fonts,
         "decks": {k: {"slides": v["slides"], "path": v["path"], "size_in": v["size_in"]}
                   for k, v in decks.items()},
         "layouts": names,

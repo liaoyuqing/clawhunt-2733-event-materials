@@ -6,6 +6,20 @@
 配色（默认主题）：主色 `#1F2A44`、辅色 `#E8DCC8`、强调色 `#E4572E`；
 中文黑体使用 Noto Sans SC（思源黑体，SIL Open Font License 1.1，可商用）。
 
+## 环境要求
+
+Python 3.9+ 与 `requirements.txt` 中的四个库即可。**不需要系统安装任何中文字体**：
+Noto Sans SC 的两档字重随仓库分发在 `assets/fonts/`（各 7.3 MB，GBK 字符集，
+OFL 1.1，许可原文见 `assets/fonts/OFL.txt`），脚本按下面的顺序确定性地取字：
+
+1. `assets/fonts/NotoSansSC-Regular.ttf` 与 `NotoSansSC-Bold.ttf`（仓库自带，首选）；
+2. 环境变量 `FONT_DIR` 指向的目录（部署时替换字体用）；
+3. 系统字体目录（Windows / Linux / macOS 常见路径，含 `Source Han Sans` 等替代）；
+4. 以上都没有时退回 reportlab 内置 `STSong-Light`，只打印一行 `[warn]` 而不中断构建。
+
+因此全新克隆、无中文字体的容器或 Mac 上也能复现同一套 PDF；`selfcheck.py` 会
+断言「用的是仓库自带字体」并实际演练一次「无字体时仍能出图」。
+
 ## 快速开始
 
 ```bash
@@ -61,7 +75,8 @@ cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两张一份对�
 cards/badges/  胸牌：90 x 120 mm，含 3 mm 出血版
 cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 项各一份
 cards/signage/ 指引台卡：A4 四款
-scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / build_all / selfcheck）
+scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / build_all / selfcheck / bundle_fonts）
+assets/fonts/  随仓库分发的 Noto Sans SC 两档字重 + OFL 许可原文 + 子集说明
 data/          参会者 CSV 与议程 JSON
 docs/evidence/ AC1–AC4 逐条证据图（PNG）
 docs/checks/   生成日志与自检日志
@@ -80,4 +95,6 @@ docs/checks/   生成日志与自检日志
 
 ## 许可
 
-字体 Noto Sans SC 依 SIL OFL 1.1 使用；本仓库的版式与代码可随交付物一并使用。
+字体 Noto Sans SC 依 SIL OFL 1.1 使用并随仓库分发，许可原文在 `assets/fonts/OFL.txt`；
+字重的重新生成方式见 `assets/fonts/README.md` 与 `scripts/bundle_fonts.py`。
+本仓库的版式与代码可随交付物一并使用。

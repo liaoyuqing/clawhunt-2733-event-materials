@@ -62,98 +62,176 @@ def mix(a: str, b: str, t: float) -> Color:
                  ca.blue + (cb.blue - ca.blue) * t)
 
 # ---------------------------------------------------------------- fonts
-# Resolution order:
-#   1. assets/fonts/NotoSansSC-Regular.ttf / -Bold.ttf (optional, shipped by the user)
-#   2. static instances sliced from the variable font (cached in build/fonts)
-#   3. Source Han Sans CN, then Microsoft YaHei
-FONT_FAMILY = "NotoSansSC"
-FONT_BOLD = "NotoSansSC-Bold"
+# Deterministic resolution order, first hit wins and nothing raises:
+#   1. $FONT_DIR                 explicit override (font share, container image)
+#   2. <repo>/assets/fonts       the two OFL faces shipped with this repository
+#   3. system font folders       Windows / Linux / macOS well known locations
+#   4. reportlab built-in face   STSong-Light, needs no file on disk at all
+# The bundle is searched before the system so a clean clone reproduces the same
+# PDFs on a machine without any CJK font installed; the built-in face keeps every
+# document buildable even when assets/fonts is deleted, at the cost of a warning
+# and a generic typeface.
+REGULAR_NAME = "NotoSansSC"
+BOLD_NAME = "NotoSansSC-Bold"
+FONT_BUILTIN = "STSong-Light"
+BUNDLED = ROOT / "assets" / "fonts"
+FONT_FAMILY = REGULAR_NAME
+FONT_BOLD = BOLD_NAME
+FONT_MODE = "unset"          # bundled | env | system | builtin
+FONT_FILES: dict = {}
+FONT_INFO: dict = {}
 
-_CANDIDATES = [
-    Path(os.environ["DSH_FONT_DIR"]) if os.environ.get("DSH_FONT_DIR") else None,
-    ROOT / "assets" / "fonts",
+_SYSTEM_DIRS = [
     Path("C:/Windows/Fonts"),
+    Path("/usr/share/fonts"),
+    Path("/usr/local/share/fonts"),
     Path("/usr/share/fonts/opentype/noto"),
     Path("/usr/share/fonts/truetype/noto"),
+    Path.home() / ".fonts",
+    Path.home() / ".local/share/fonts",
+    Path("/System/Library/Fonts"),
+    Path("/Library/Fonts"),
 ]
-
-_VF_NAMES = ["NotoSansSC-VF.ttf", "NotoSansSC-VF.ttc"]
+_REGULAR_NAMES = ["NotoSansSC-Regular.ttf"]
 _BOLD_NAMES = ["NotoSansSC-Bold.ttf"]
-_FALLBACK_NAMES = ["SourceHanSansCN-Normal.ttf", "msyh.ttc", "simhei.ttf"]
+_VF_NAMES = ["NotoSansSC-VF.ttf", "NotoSansSC-VF.ttc"]
+_FALLBACK_NAMES = ["SourceHanSansCN-Normal.ttf", "simhei.ttf", "PingFang.ttc"]
 
-def _find(names):
-    for base in _CANDIDATES:
-        if not base:
-            continue
+
+def _search_dirs(dirs=None, use_repo: bool = True, use_system: bool = True):
+    bases = []
+    env = os.environ.get("FONT_DIR")
+    if env:
+        bases.append(Path(env))
+    for extra in (dirs or []):
+        bases.append(Path(extra))
+    if use_repo:
+        bases.append(BUNDLED)
+    if use_system:
+        bases.extend(_SYSTEM_DIRS)
+    out = []
+    for base in bases:
+        if base not in out:
+            out.append(base)
+    return out
+
+
+def _pick(names, bases):
+    for base in bases:
         for name in names:
-            p = base / name
-            if p.exists():
-                return p
+            path = base / name
+            try:
+                if path.is_file() and path.stat().st_size > 20_000:
+                    return path
+            except OSError:
+                continue
     return None
 
-def _instance_from_variable(wght: int, target: Path) -> bool:
-    src = _find(_VF_NAMES)
+
+def _mode_for(path: Path) -> str:
+    if path is None:
+        return "builtin"
+    try:
+        if BUNDLED in path.parents:
+            return "bundled"
+    except OSError:
+        pass
+    env = os.environ.get("FONT_DIR")
+    if env:
+        try:
+            if Path(env) in path.parents:
+                return "env"
+        except OSError:
+            pass
+    return "system"
+
+
+def _instance_variable(target: Path, wght: int, bases) -> bool:
+    """Slice a static face out of a variable font dropped into a font folder."""
+    src = _pick(_VF_NAMES, bases)
     if not src:
         return False
-    if target.exists() and target.stat().st_size > 100_000:
-        return True
     try:
-        from fontTools.ttLib import TTFont as FTFont
+        if target.is_file() and target.stat().st_size > 100_000:
+            return True
+        from fontTools.ttLib import TTFont as _TTFont
         from fontTools.varLib.instancer import instantiateVariableFont
-    except Exception:
-        return False
-    try:
-        font = FTFont(str(src))
-        instantiateVariableFont(font, {"wght": wght}, inplace=True, updateFontNames=True)
+        face = _TTFont(str(src))
+        instantiateVariableFont(face, {"wght": wght}, inplace=True, updateFontNames=True)
         target.parent.mkdir(parents=True, exist_ok=True)
-        font.save(str(target))
+        face.save(str(target))
         return True
     except Exception:
         return False
 
-FONT_FILES: dict = {}
+
+def find_fonts(dirs=None, use_repo: bool = True, use_system: bool = True) -> dict:
+    """Locate the regular and bold faces. Returns paths or None, never raises."""
+    bases = _search_dirs(dirs, use_repo, use_system)
+    regular = _pick(_REGULAR_NAMES, bases)
+    bold = _pick(_BOLD_NAMES, bases)
+    if regular is None and _instance_variable(FONT_CACHE / REGULAR_NAME, 400, bases):
+        regular = FONT_CACHE / REGULAR_NAME
+    if bold is None and _instance_variable(FONT_CACHE / BOLD_NAME, 700, bases):
+        bold = FONT_CACHE / BOLD_NAME
+    if regular is None:
+        regular = _pick(_FALLBACK_NAMES, bases)
+    if bold is None:
+        bold = regular
+    return {"regular": regular, "bold": bold, "mode": _mode_for(regular)}
+
+
+def register_fonts(force: bool = False, dirs=None, use_repo: bool = True,
+                   use_system: bool = True) -> dict:
+    """Register the CJK faces used by every reportlab document."""
+    global FONT_FAMILY, FONT_BOLD, FONT_MODE
+    if not force and FONT_MODE != "unset":
+        return FONT_INFO
+    found = find_fonts(dirs, use_repo, use_system)
+    regular, bold, mode = found["regular"], found["bold"], found["mode"]
+    if regular is not None:
+        try:
+            pdfmetrics.registerFont(TTFont(REGULAR_NAME, str(regular)))
+            pdfmetrics.registerFont(TTFont(BOLD_NAME, str(bold)))
+            pdfmetrics.registerFontFamily(REGULAR_NAME, normal=REGULAR_NAME,
+                                          bold=BOLD_NAME)
+            FONT_FAMILY, FONT_BOLD, FONT_MODE = REGULAR_NAME, BOLD_NAME, mode
+            FONT_FILES.update({"regular": Path(regular), "bold": Path(bold)})
+            FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD,
+                              "mode": mode, "regular_file": str(regular),
+                              "bold_file": str(bold)})
+            return FONT_INFO
+        except Exception as exc:
+            print("[warn] font registration failed (%s), falling back to builtin" % exc)
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    pdfmetrics.registerFont(UnicodeCIDFont(FONT_BUILTIN))
+    FONT_FAMILY = FONT_BOLD = FONT_BUILTIN
+    FONT_MODE = "builtin"
+    FONT_FILES.clear()
+    FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD, "mode": "builtin",
+                      "regular_file": "", "bold_file": ""})
+    print("[warn] bundled font missing, falling back to builtin " + FONT_BUILTIN)
+    return FONT_INFO
+
+
+def family(bold: bool = False) -> str:
+    """Font name to hand to canvas.setFont in the current environment."""
+    register_fonts()
+    return FONT_BOLD if bold else FONT_FAMILY
 
 
 def font_file(bold: bool = False) -> Path:
     """Return the TTF path behind the registered face (used by the PNG renderer)."""
     register_fonts()
-    return FONT_FILES["bold" if bold else "regular"]
-
-
-def register_fonts() -> dict:
-    """Register the CJK faces used by every reportlab document."""
-    if FONT_FAMILY in pdfmetrics.getRegisteredFontNames() and FONT_BOLD in pdfmetrics.getRegisteredFontNames():
-        return {"regular": FONT_FAMILY, "bold": FONT_BOLD}
-    regular = _find(["NotoSansSC-Regular.ttf"])
-    bold = _find(_BOLD_NAMES)
-    if not regular:
-        cand = FONT_CACHE / "NotoSansSC-Regular.ttf"
-        if _instance_from_variable(400, cand):
-            regular = cand
-    if not bold:
-        cand = FONT_CACHE / "NotoSansSC-Bold.ttf"
-        if _instance_from_variable(700, cand):
-            bold = cand
-    if not regular:
-        regular = _find(_FALLBACK_NAMES)
-    if not bold:
-        bold = _find(_BOLD_NAMES) or regular
-    if not regular:
-        raise SystemExit("No CJK font found. Install Noto Sans SC / Source Han Sans, "
-                         "or put NotoSansSC-Regular.ttf and NotoSansSC-Bold.ttf under assets/fonts/.")
-    pdfmetrics.registerFont(TTFont(FONT_FAMILY, str(regular)))
-    if str(bold) == str(regular):
-        pdfmetrics.registerFont(TTFont(FONT_BOLD, str(regular)))
-    else:
-        pdfmetrics.registerFont(TTFont(FONT_BOLD, str(bold)))
-    pdfmetrics.registerFontFamily(FONT_FAMILY, normal=FONT_FAMILY, bold=FONT_BOLD)
-    FONT_FILES["regular"] = Path(regular)
-    FONT_FILES["bold"] = Path(bold)
-    return {"regular": FONT_FAMILY, "bold": FONT_BOLD, "source": str(regular), "bold_source": str(bold)}
+    path = FONT_FILES.get("bold" if bold else "regular")
+    if path is None:
+        raise RuntimeError("no TrueType face on this machine: the build is running on the "
+                           "builtin " + FONT_BUILTIN + " fallback, PNG rendering needs a "
+                           "font file")
+    return path
 
 def text_width(text: str, size: float, bold: bool = False) -> float:
-    register_fonts()
-    return pdfmetrics.stringWidth(text, FONT_BOLD if bold else FONT_FAMILY, size)
+    return pdfmetrics.stringWidth(text, family(bold), size)
 
 def fit_size(text: str, max_width_pt: float, max_size: float, min_size: float,
              bold: bool = True, step: float = 0.5) -> float:

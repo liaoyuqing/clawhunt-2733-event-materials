@@ -6,7 +6,7 @@ from reportlab.lib.colors import Color, HexColor
 from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 
-from theme import FONT_BOLD, FONT_FAMILY, hexcolor, text_width
+from theme import family, hexcolor, text_width
 
 PT_PER_MM = 72.0 / 25.4
 
@@ -23,7 +23,7 @@ def draw_tracked(c: Canvas, x: float, y: float, text: str, size: float,
                  color: Color, tracking_pt: float = 0.0, bold: bool = False,
                  align: str = "left") -> float:
     """Draw text with letter spacing; returns the total width."""
-    font = FONT_BOLD if bold else FONT_FAMILY
+    font = family(True) if bold else family(False)
     total = tracking_width(text, size, tracking_pt, bold)
     if align == "center":
         x -= total / 2.0

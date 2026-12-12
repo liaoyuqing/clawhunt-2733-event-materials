@@ -1,6 +1,7 @@
-build_all start 2026-12-12T10:36:11
+build_all start 2026-12-12T10:57:05
 data: data/attendees.csv
-theme: alt
+theme: default
+font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
@@ -47,6 +48,7 @@ pptx->pdf: member-space-platform-alt.pptx -> member-space-platform-alt.pdf ok
 evidence: ac1-badge-four-roles.png
 evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
 evidence: ac4 agenda sheets
+evidence: font-check.png (bundled)
 evidence: signage-four-boards.png
 evidence: ac3-deck-nine-layouts-default.png
 evidence: ac3-deck-nine-layouts-alt.png

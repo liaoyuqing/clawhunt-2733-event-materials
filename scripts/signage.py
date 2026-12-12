@@ -8,8 +8,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 import pdfkit
 from pdfkit import mmpt
-from theme import (BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_VENUE, FONT_BOLD, FONT_FAMILY,
-                   hexcolor, mix, register_fonts, text_width)
+from theme import (family, hexcolor, mix, register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_VENUE)
 
 CARDS = [
     {"key": "registration", "cn": "签到处", "en": "REGISTRATION",
@@ -122,13 +121,13 @@ def build_signage(out_path):
         # headline
         title = card["cn"]
         size = 88 if len(title) <= 4 else 76
-        c.setFont(FONT_BOLD, size)
+        c.setFont(family(True), size)
         c.setFillColor(hexcolor("#1F2A44"))
         c.drawCentredString(mmpt(105), mmpt(152), title)
         pdfkit.draw_tracked(c, mmpt(105), mmpt(136), card["en"], 13, hexcolor("#E4572E"),
                             mmpt(4.0), bold=True, align="center")
         pdfkit.rule(c, mmpt(85), mmpt(128), mmpt(125), mmpt(128), hexcolor("#D8CDBA"), 0.6)
-        c.setFont(FONT_FAMILY, 11.5)
+        c.setFont(family(False), 11.5)
         c.setFillColor(hexcolor("#6E7480"))
         c.drawCentredString(mmpt(105), mmpt(116), card["line"])
         if card["key"] == "restroom":
@@ -139,10 +138,10 @@ def build_signage(out_path):
         c.rect(0, 0, w, mmpt(58), stroke=0, fill=1)
         c.setFillColor(hexcolor("#E4572E"))
         c.rect(0, mmpt(58), w, mmpt(0.9), stroke=0, fill=1)
-        c.setFont(FONT_FAMILY, 10)
+        c.setFont(family(False), 10)
         c.setFillColor(hexcolor("#1F2A44"))
         c.drawCentredString(mmpt(105), mmpt(38), EVENT_VENUE)
-        c.setFont(FONT_FAMILY, 7.5)
+        c.setFont(family(False), 7.5)
         c.setFillColor(hexcolor("#6E7480"))
         c.drawString(mmpt(16), mmpt(20), BRAND_CN + " · " + EVENT_CN)
         c.drawRightString(mmpt(194), mmpt(20), EVENT_DATE)

@@ -15,8 +15,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 import pdfkit
 from pdfkit import mmpt
-from theme import (BRAND_CN, EVENT_CN, EVENT_DATE, FONT_BOLD, FONT_FAMILY, ROLES,
-                   fit_size, hexcolor, name_length, register_fonts, text_width)
+from theme import (family, fit_size, hexcolor, name_length, register_fonts, text_width, BRAND_CN, EVENT_CN, EVENT_DATE, ROLES)
 
 
 @dataclass(frozen=True)
@@ -72,7 +71,7 @@ def _panel_face(c, x, y, w, h, a, fit_log):
         fit_log.append({"piece": "seat", "name": a.name, "chars": name_length(a.name),
                         "size_pt": round(size, 1), "width_pt": round(width, 1),
                         "limit_pt": round(limit, 1), "fits": width <= limit})
-    c.setFont(FONT_BOLD, size)
+    c.setFont(family(True), size)
     c.setFillColor(hexcolor("#1F2A44"))
     # keep the optical centre of the name on the 55 mm line, then hang the accent
     # rule and the company line below it with fixed clearances
@@ -80,10 +79,10 @@ def _panel_face(c, x, y, w, h, a, fit_log):
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(100) - mmpt(11), mmpt(34.2), mmpt(22), mmpt(0.9), stroke=0, fill=1)
     company_size = fit_size(a.company, mmpt(172), 11.5, 7.5, bold=False, step=0.5)
-    c.setFont(FONT_FAMILY, company_size)
+    c.setFont(family(False), company_size)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawCentredString(mmpt(100), mmpt(28), a.company)
-    c.setFont(FONT_FAMILY, 8)
+    c.setFont(family(False), 8)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(14), mmpt(9.5), "席位 " + a.seat_label)
     c.setFillColor(hexcolor("#6E7480"))
@@ -136,7 +135,7 @@ def _badge_face(c, a, x, y) -> None:
     c.setFillColor(hexcolor(role["color"]))
     c.rect(0, mmpt(106), w, mmpt(14), stroke=0, fill=1)
     pdfkit.role_shape(c, mmpt(11), mmpt(113), mmpt(7), role["shape"], white)
-    c.setFont(FONT_BOLD, 12)
+    c.setFont(family(True), 12)
     c.setFillColor(white)
     c.drawString(mmpt(19), mmpt(110.5), role["cn"])
     en_x = mmpt(19) + text_width(role["cn"], 12, True) + mmpt(2.2)
@@ -146,33 +145,33 @@ def _badge_face(c, a, x, y) -> None:
     pdfkit.rule(c, mmpt(8), mmpt(95.5), mmpt(82), mmpt(95.5), hexcolor("#D8CDBA"), 0.5)
     limit = mmpt(90 - 16)
     size = fit_size(a.name, limit, 36, 17, bold=True, step=0.5)
-    c.setFont(FONT_BOLD, size)
+    c.setFont(family(True), size)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawCentredString(mmpt(45), mmpt(74), a.name)
-    c.setFont(FONT_FAMILY, 8)
+    c.setFont(family(False), 8)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawCentredString(mmpt(45), mmpt(65), a.title)
     company_size = fit_size(a.company, mmpt(74), 9.5, 7.0, bold=False, step=0.5)
-    c.setFont(FONT_FAMILY, company_size)
+    c.setFont(family(False), company_size)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawCentredString(mmpt(45), mmpt(57), a.company)
     pdfkit.rule(c, mmpt(8), mmpt(49), mmpt(82), mmpt(49), hexcolor("#D8CDBA"), 0.5)
-    c.setFont(FONT_FAMILY, 6.2)
+    c.setFont(family(False), 6.2)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawString(mmpt(8), mmpt(44), "席位 SEAT")
-    c.setFont(FONT_BOLD, 11)
+    c.setFont(family(True), 11)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(8), mmpt(37.5), a.seat_label)
-    c.setFont(FONT_FAMILY, 6.2)
+    c.setFont(family(False), 6.2)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawString(mmpt(8), mmpt(29), "签到码 CHECK-IN")
-    c.setFont(FONT_FAMILY, 5.2)
+    c.setFont(family(False), 5.2)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawString(mmpt(8), mmpt(10.5), a.checkin_code)
     pdfkit.pseudo_qr(c, mmpt(62), mmpt(7.5), mmpt(20), a.checkin_code, hexcolor("#1F2A44"))
     c.setFillColor(hexcolor(role["color"]))
     c.rect(mmpt(8), mmpt(3.2), mmpt(2), mmpt(1.2), stroke=0, fill=1)
-    c.setFont(FONT_FAMILY, 5.2)
+    c.setFont(family(False), 5.2)
     c.drawString(mmpt(11.5), mmpt(2.6), role["cn"] + " " + role["en"] + " · " + BRAND_CN)
     c.restoreState()
 

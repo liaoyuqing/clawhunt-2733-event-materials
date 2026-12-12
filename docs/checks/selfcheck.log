@@ -43,5 +43,11 @@
 [ok] deck pdf default: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
 [ok] deck pdf alt: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
 [ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (122, 31, 43)
+[ok] two OFL font faces ship in assets/fonts  NotoSansSC-Bold.ttf 7.3 MB, NotoSansSC-Regular.ttf 7.3 MB
+[ok] font licence text ships with the faces  OFL.txt 4585 chars
+[ok] resident face is the bundled one  bundled / NotoSansSC-Regular.ttf
+[ok] empty FONT_DIR still resolves a face  bundled
+[ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
+[ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
 
-SELFCHECK OK (45 checks)
+SELFCHECK OK (51 checks)

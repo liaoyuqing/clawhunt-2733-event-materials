@@ -1,13 +1,16 @@
 """Self-check for the 2733 event materials.
 
-Asserts geometry, page counts, batch coverage, role labelling, agenda row counts
-and that the two deck themes really do recolour every layout.
+Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
+that the two deck themes really do recolour every layout, and that the font bundle
+shipped with the repository is the one actually used (with a working fallback).
 Prints "SELFCHECK OK (N checks)" and exits 0 only when every assertion passes.
 """
 from __future__ import annotations
 
 import csv
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -19,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from theme import ROLES, fit_size, name_length, text_width  # noqa: E402
+import theme as theme_pkg  # noqa: E402
 
 MM = 25.4 / 72.0
 LOG = []
@@ -195,6 +199,49 @@ def main():
         shots[theme] = px[:3]
     check("cover panel pixel differs between themes", shots["default"] != shots["alt"],
           "default %s vs alt %s" % (shots["default"], shots["alt"]))
+
+    # ---- fonts: the bundle ships with the repo, and a machine without it still builds
+    font_dir = ROOT / "assets" / "fonts"
+    faces = sorted(font_dir.glob("NotoSansSC-*.ttf"))
+    check("two OFL font faces ship in assets/fonts", len(faces) == 2,
+          ", ".join("%s %.1f MB" % (p.name, p.stat().st_size / 1048576.0) for p in faces))
+    ofl = font_dir / "OFL.txt"
+    ofl_text = ofl.read_text(encoding="utf-8") if ofl.exists() else ""
+    check("font licence text ships with the faces",
+          "SIL OPEN FONT LICENSE" in ofl_text and "Copyright" in ofl_text,
+          "OFL.txt %d chars" % len(ofl_text))
+    info = theme_pkg.register_fonts()
+    check("resident face is the bundled one",
+          info["mode"] == "bundled" and Path(info["regular_file"]).parent == font_dir
+          and "NotoSansSC" in theme_pkg.family(True) and text_width("会员", 20, True) > 0,
+          "%s / %s" % (info["mode"], Path(info["regular_file"]).name))
+
+    empty_dir = ROOT / "build" / "_empty_font_dir"
+    empty_dir.mkdir(parents=True, exist_ok=True)
+    probe_env = dict(os.environ, FONT_DIR=str(empty_dir), PYTHONIOENCODING="utf-8")
+    probe = ("import sys; sys.path.insert(0, 'scripts'); import theme; "
+             "print(theme.register_fonts(force=True)['mode'])")
+    out = subprocess.run([sys.executable, "-c", probe], cwd=str(ROOT), env=probe_env,
+                         capture_output=True, text=True)
+    check("empty FONT_DIR still resolves a face", out.returncode == 0,
+          (out.stdout or out.stderr).strip().splitlines()[-1][:120] if (out.stdout or out.stderr).strip() else "")
+
+    fallback_pdf = ROOT / "build" / "_fallback_check.pdf"
+    probe2 = ("import sys; sys.path.insert(0, 'scripts'); import theme; "
+              "from reportlab.pdfgen.canvas import Canvas; "
+              "info = theme.register_fonts(force=True, use_repo=False, use_system=False); "
+              "c = Canvas(r'" + str(fallback_pdf) + "', pagesize=(260, 100)); "
+              "c.setFont(theme.family(True), 20); c.drawString(12, 40, '会员空间平台'); c.save(); "
+              "print(info['mode'], theme.text_width('会员', 20, True))")
+    out2 = subprocess.run([sys.executable, "-c", probe2], cwd=str(ROOT), env=probe_env,
+                          capture_output=True, text=True)
+    check("no-font machine falls back to the builtin face without raising",
+          out2.returncode == 0 and "builtin" in (out2.stdout or "")
+          and "[warn]" in (out2.stdout or "") + (out2.stderr or ""),
+          (out2.stdout or out2.stderr).replace("\n", " ")[:120])
+    fb_sizes, fb_text = pdf_pages(fallback_pdf)
+    check("builtin fallback still draws Chinese text", "会员空间平台" in flat(fb_text),
+          "%s mm" % (fb_sizes[0],))
 
     log_path = ROOT / "docs" / "checks" / "selfcheck.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
