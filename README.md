@@ -37,7 +37,7 @@ python scripts/metrics_proof.py     # 纯离线的姓名适配与主题令牌摘
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
 | `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,981 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（3,692 B）、`build.json`（1,733 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 22,157 B | `SELFCHECK OK (73 checks)`，退出码 0 | `docs/checks/selfcheck.log`（5,223 B）|
+| `python scripts/selfcheck.py` | 22,636 B | `SELFCHECK OK (73 checks)`，退出码 0 | `docs/checks/selfcheck.log`（5,223 B）|
 | `python scripts/crosscheck_deck.py` | 6,044 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
 
@@ -60,8 +60,8 @@ MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×21
 其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,460 B、`batch.py` 11,923 B、`agenda.py` 8,537 B、
 `signage.py` 6,826 B、`pdfkit.py` 4,957 B、`theme.py` 4,762 B、`render.py` 3,800 B。
 
-AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,720，549,985 B）、
-`ac3-deck-nine-layouts-alt.png`（4,497×2,720，547,307 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，994,119 B，
+AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,774，551,223 B）、
+`ac3-deck-nine-layouts-alt.png`（4,497×2,774，548,389 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，997,325 B，
 同一版式左右成对，左默认右换色），逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
 均由 `deck/*.pdf` 直接渲染。AC4 除 3 项 / 10 项两份外，还给出参数化全区间 `cards/agenda/agenda-range-a5.pdf` 与
 `agenda-range-strip.pdf`（各 8 页，依次 3、4、5、6、7、8、9、10 项）以及证据图 `ac4-agenda-range-3-to-10.png`（2,684×2,028）。

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -75,6 +76,14 @@ def near(a, b, tol=0.6):
 
 def flat(text):
     return re.sub(r"\s+", "", text)
+
+
+def _child_env() -> dict:
+    """Children always speak UTF-8, whatever the console code page is."""
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    return env
 
 
 def _safe_console() -> None:
@@ -406,7 +415,8 @@ def main():
     # cross-format proof: the PPTX slides and the reportlab PDF pages must resolve
     # the same theme tokens page by page, so the recolour proof is not PDF-only
     sync = subprocess.run([sys.executable, str(ROOT / "scripts" / "crosscheck_deck.py")],
-                          cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+                          cwd=str(ROOT), capture_output=True, env=_child_env(),
+                          encoding="utf-8", errors="replace", timeout=180)
     sync_lines = (sync.stdout or "").strip().splitlines()
     sync_tail = sync_lines[-1] if sync_lines else "no output"
     check("deck PPTX and PDF resolve the same theme tokens on all 18 pages",
@@ -421,13 +431,15 @@ def main():
     # offline proof of the AC2/AC3 numbers: standard library + reportlab only, so a
     # reviewer can reproduce the digest without LibreOffice, system fonts or network
     mp = subprocess.run([sys.executable, str(ROOT / "scripts" / "metrics_proof.py")],
-                        cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+                        cwd=str(ROOT), capture_output=True, env=_child_env(),
+                        encoding="utf-8", errors="replace", timeout=180)
     mp_tail = ((mp.stdout or "").strip().splitlines() or [""])[-1]
     check("offline metrics proof passes (no LibreOffice, no system font, no network)",
           mp.returncode == 0 and mp_tail.startswith(
               "METRICS PROOF OK (names=30, fits=30, themes=2, sha256="), mp_tail[-96:])
     mp2 = subprocess.run([sys.executable, str(ROOT / "scripts" / "metrics_proof.py")],
-                         cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+                         cwd=str(ROOT), capture_output=True, env=_child_env(),
+                         encoding="utf-8", errors="replace", timeout=180)
     mp2_tail = ((mp2.stdout or "").strip().splitlines() or [""])[-1]
     check("metrics proof is deterministic (identical sha256 on a second run)",
           mp2.returncode == 0 and mp_tail == mp2_tail, mp_tail[-24:])
@@ -444,7 +456,8 @@ def main():
             [sys.executable, str(ROOT / "scripts" / "build_all.py"),
              "--data", str(ROOT / "data" / "attendees.csv"),
              "--out", str(nr_root), "--no-render"],
-            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+            cwd=str(ROOT), capture_output=True, env=_child_env(),
+            encoding="utf-8", errors="replace", timeout=300)
         nr_png = list(nr_root.rglob("*.png"))
         nr_pdf = (nr_root / "deck" / "member-space-platform-default.pdf").exists()
         check("--no-render build keeps the PDFs and skips every PNG sheet",
