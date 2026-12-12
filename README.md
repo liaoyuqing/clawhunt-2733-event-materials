@@ -42,6 +42,24 @@ python scripts/build_all.py --data data/attendees.csv --theme alt
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与
 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
+## 交付物与自检
+
+两个入口本身就是仓库内可复核的交付物，不是只在文档里承诺：
+
+| 入口 | 体量 | 跑完的末行 | 产物日志 |
+| --- | --- | --- | --- |
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 10,586 B / 236 行 | `BUILD OK (56 lines logged)` | `docs/checks/build.log`（56 行，3,673 B）、`docs/checks/build.json` |
+| `python scripts/selfcheck.py` | 11,699 B / 256 行 | `SELFCHECK OK (51 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,032 B） |
+
+`selfcheck.py` 的 51 项断言分六组：几何（席位卡 200×200、含出血 206×206，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、30 张席位卡无越界）、
+角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）。
+
+其余脚本体量：`deck.py` 18,068 B、`batch.py` 9,049 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
+
+AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，558,828 B）、
+`ac3-deck-nine-layouts-alt.png`（4,497×2,703，555,018 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,189 B，同一版式左右成对，左默认右换色），
+逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（110 dpi，1467×825）。
 ## 数据源
 
 | 文件 | 内容 |
