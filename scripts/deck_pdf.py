@@ -154,6 +154,7 @@ def agenda(c, pal):
     _runs(c, deck.M, 1.02, "大会议程", 40, pal["ink"], bold=True)
     _runs(c, 11.0, 1.15, "AGENDA", 11, pal["accent"], bold=True, align="right")
     _line(c, deck.M, 1.9, 12.52, 1.9, pal["accent"], 1.4)
+    _rect(c, 12.16, 1.83, 0.36, 0.14, pal["secondary"])   # secondary tab
     y = 2.28
     for i, (when, what, who) in enumerate(deck.AGENDA_ROWS):
         _runs(c, deck.M, y + 0.05, when, 11, pal["ink"], bold=True)
@@ -216,6 +217,7 @@ def data_page(c, pal):
     _runs(c, deck.M, 2.2, DATA_SUB, 10.5, pal["muted"])
     base_y, top_y = 5.95, 3.0
     _line(c, 0.95, base_y, 7.25, base_y, pal["line"], 1.2)
+    _rect(c, 0.95, 6.34, 6.3, 0.05, pal["secondary"])      # secondary axis band
     x = 1.2
     for i, (value, label) in enumerate(zip(DATA_VALUES, DATA_LABELS)):
         h = (value / 100.0) * (base_y - top_y)

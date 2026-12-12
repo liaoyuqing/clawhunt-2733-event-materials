@@ -8,12 +8,13 @@
 
 $ .venv/Scripts/python scripts/build_all.py --data data/attendees.csv --theme default
 font: builtin CID STSong-Light (no font file opened)
-attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 visible characters
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
 badges: 30 pages, trim [90.0, 120.0] mm
-agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
-agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda source items: 10
+agenda  3 items: A5 [148, 210] mm title 22 pt / strip [100, 210] mm title 20 pt, body 14 pt
+agenda 10 items: A5 [148, 210] mm title 14 pt / strip [100, 210] mm title 14 pt, body 14 pt
 agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
 signage: 4 pages [210, 297] mm
 deck default: 9 slides, member-space-platform-default.pptx
@@ -22,6 +23,9 @@ deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 deck pdf default: 9 pages on disk
 deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 deck pdf alt: 9 pages on disk
+default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
+alt: slides=9 pdf_pages=9 accent1=7A1F2B problems=0
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
 deck colour sync: ok
 [skip] PyMuPDF not installed; render checks skipped
 [skip] evidence not rendered: ac1-badge-four-roles.png
@@ -34,7 +38,7 @@ deck colour sync: ok
 [skip] evidence not rendered: ac3-deck-theme-comparison.png
 build_all done
 BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log 3,905 B / 61 lines (the with-PyMuPDF run logs one
+# exit=0, docs/checks/build.log 3,984 B / 61 lines (the with-PyMuPDF run logs one
 # `evidence render: PyMuPDF available` line instead of the `[skip]` line: same 61 rows)
 
 $ .venv/Scripts/python scripts/selfcheck.py
@@ -43,25 +47,31 @@ $ .venv/Scripts/python scripts/selfcheck.py
 # comparison needs one and is reported as skipped.
 selfcheck start
 [ok] attendees.csv has 30 rows  30 rows
-[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in 92 repository files
-[ok] selfcheck ignores virtualenvs when counting font binaries  0 font binaries seen with .venv/Lib/site-packages/fake.ttf
+[ok] every name is 2-6 visible characters  min=2 max=6, visible_len on every row
+[ok] visible_len ignores combining marks, ZWJ and variation selectors  6 cases, e.g. A+U0301 -> 1, VS16 emoji -> 1
+[ok] tests/test_text_width.py passes (pytest-compatible, runner built in)  TEXT WIDTH OK (7 cases)
+[ok] agenda type is whole points and never below 14 pt  body 14 pt, page titles [25, 30], ramp [14, 15, 16, 17, 18, 20, 22]
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] badge label present: 嘉宾 GUEST
 [ok] agenda range: one page per item count 3..10  counts [3, 4, 5, 6, 7, 8, 9, 10]
 [ok] deck alt: nine layouts present
+[ok] deck pdf default: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 1F2A44 E4572E E8DCC8
+[ok] deck pdf alt: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 7A1F2B E4572E E8DCC8
 [ok] deck PPTX and PDF resolve the same theme tokens on all 18 pages  DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in the tracked tree
+[ok] selfcheck ignores virtualenvs when counting font binaries  0 font binaries seen with .venv/Lib/site-packages/fake.ttf
 [skip] cover panel pixel differs between themes  PyMuPDF not installed; crosscheck_deck.py still proves both themes
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (74 checks, skipped=1)
-# exit=0, docs/checks/selfcheck.log 5,408 B
-# With PyMuPDF installed the same script prints SELFCHECK OK (74 checks, skipped=0).
+SELFCHECK OK (82 checks, skipped=1)
+# exit=0, docs/checks/selfcheck.log 6,273 B
+# With PyMuPDF installed the same script prints SELFCHECK OK (82 checks, skipped=0).
 
 ## the same checkout without .git (codeload tarball, the actual review path)
 # .git renamed away so the git index is unavailable; the fallback walk prunes
 # .venv, venv, env, .tox, site-packages, __pycache__, build, dist and dot-folders:
 $ .venv/Scripts/python scripts/selfcheck.py
-[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in 95 repository files
-[ok] selfcheck ignores virtualenvs when counting font binaries  0 font binaries seen with .venv/Lib/site-packages/fake.ttf
-SELFCHECK OK (74 checks, skipped=1)
+[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in the tracked tree
+
+SELFCHECK OK (82 checks, skipped=1)
 # exit=0

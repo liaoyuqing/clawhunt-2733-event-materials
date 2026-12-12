@@ -53,11 +53,12 @@ class Attendee:
 
 
 def load_attendees(path) -> list:
-    """Read attendees.csv and enforce the 2-6 code point name rule.
+    """Read attendees.csv and enforce the 2-6 visible-character name rule.
 
-    The rule counts Unicode code points as they are, so an interpunct counts
-    like any other character: '艾山·买买提' is 6 and passes, '阿依古丽·艾山'
-    is 7 and is rejected instead of being silently squeezed.
+    The count is theme.visible_len: code points a reader sees, so combining
+    marks and variation selectors do not inflate it. An interpunct does count:
+    '艾山·买买提' is 6 and passes, '阿依古丽·艾山' is 7 and is rejected
+    instead of being silently squeezed.
     """
     rows = []
     with open(path, encoding="utf-8", newline="") as fh:
@@ -66,7 +67,7 @@ def load_attendees(path) -> list:
             if not name_ok(who.name):
                 raise SystemExit(
                     f"{who.attendee_id}: name {who.name!r} has {name_length(who.name)} "
-                    f"code points, expected {NAME_MIN}-{NAME_MAX}")
+                    f"visible characters, expected {NAME_MIN}-{NAME_MAX}")
             rows.append(who)
     if not rows:
         raise SystemExit(f"no attendees in {path}")
@@ -90,7 +91,7 @@ def _panel_face(c, x, y, w, h, a, fit_log):
                         mmpt(0.6), bold=True, align="right")
     pdfkit.rule(c, mmpt(14), mmpt(78.5), mmpt(186), mmpt(78.5), hexcolor("#D8CDBA"), 0.6)
     limit = mmpt(200 - 28)
-    size = fit_size(a.name, limit, 104, 34, bold=True, step=0.5)
+    size = fit_size(a.name, limit, 104, 34, bold=True, step=1)
     width = text_width(a.name, size, bold=True)
     if fit_log is not None:
         fit_log.append({"piece": "seat", "name": a.name, "chars": name_length(a.name),
@@ -103,7 +104,7 @@ def _panel_face(c, x, y, w, h, a, fit_log):
     c.drawCentredString(mmpt(100), mmpt(55) - 0.36 * mmpt(size / (72 / 25.4)), a.name)
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(100) - mmpt(11), mmpt(34.2), mmpt(22), mmpt(0.9), stroke=0, fill=1)
-    company_size = fit_size(a.company, mmpt(172), 11.5, 7.5, bold=False, step=0.5)
+    company_size = fit_size(a.company, mmpt(172), 11, 8, bold=False, step=1)
     c.setFont(family(False), company_size)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawCentredString(mmpt(100), mmpt(28), a.company)
@@ -200,14 +201,14 @@ def _badge_face(c, a, x, y) -> None:
                         hexcolor("#6E7480"), mmpt(0.3))
     pdfkit.rule(c, mmpt(8), mmpt(95.5), mmpt(82), mmpt(95.5), hexcolor("#D8CDBA"), 0.5)
     limit = mmpt(90 - 16)
-    size = fit_size(a.name, limit, 36, 17, bold=True, step=0.5)
+    size = fit_size(a.name, limit, 36, 17, bold=True, step=1)
     c.setFont(family(True), size)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawCentredString(mmpt(45), mmpt(74), a.name)
     c.setFont(family(False), 8)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawCentredString(mmpt(45), mmpt(65), a.title)
-    company_size = fit_size(a.company, mmpt(74), 9.5, 7.0, bold=False, step=0.5)
+    company_size = fit_size(a.company, mmpt(74), 9, 7, bold=False, step=1)
     c.setFont(family(False), company_size)
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawCentredString(mmpt(45), mmpt(57), a.company)

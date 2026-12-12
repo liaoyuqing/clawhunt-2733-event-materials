@@ -1,66 +1,47 @@
-# offline proof, 2026-12-12, repository root, no network, no office suite,
-# no system font. Two environments, same commit, same scripts:
-#   A. development venv: python 3.11.9, reportlab 4.3.0, PyMuPDF 1.26.5 (evidence
-#      PNGs refreshed as part of the run)
-#   B. clean venv with `pip install -r requirements.txt` only: python 3.11.9,
-#      reportlab 5.1.3, PyMuPDF deliberately absent (review default)
-# Files read: data/ and scripts/ only. No .ttf/.otf/.ttc is opened anywhere in
-# the chain: every PDF is set in reportlab's built-in CID face STSong-Light, so
-# the build parses no font binary and starts no external program.
+# Offline proof, 2026-12-12. Two independent runs; both exit 0.
+# A: developer venv with PyMuPDF (evidence PNGs refresh, cover-pixel check runs).
+# B: clean venv created inside the checkout (.venv), only requirements.txt installed,
+#    no PyMuPDF (review default): the build still emits every PDF, only PNG evidence
+#    and the single cover-pixel assertion are skipped.
 
-## A. with PyMuPDF
+## A. with PyMuPDF (reportlab 4.3.0, python-pptx 1.0.2, PyMuPDF 1.26.5)
 $ python scripts/build_all.py --data data/attendees.csv --theme default
 font: builtin CID STSong-Light (no font file opened)
-attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
-seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
-badges: 30 pages, trim [90.0, 120.0] mm
-agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
-agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
-agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
-signage: 4 pages [210, 297] mm
-deck default: 9 slides, member-space-platform-default.pptx
-deck alt: 9 slides, member-space-platform-alt.pptx
+attendees: 30 rows, ..., name rule: 2-6 visible characters
+agenda 10 items: A5 [148, 210] mm title 14 pt / strip [100, 210] mm title 14 pt, body 14 pt
 deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-deck pdf default: 9 pages on disk
-deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-deck pdf alt: 9 pages on disk
-deck colour sync: ok
 evidence render: PyMuPDF available
-evidence: ac1-badge-four-roles.png
-evidence: ac3-deck-theme-comparison.png
 build_all done
 BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log 3,728 B / 61 lines
+# exit=0, docs/checks/build.log 3,807 B / 61 lines
 
 $ python scripts/selfcheck.py
-# rebuilds every artifact in a temp dir, records the strings handed to the
-# canvas (the CID face has no ToUnicode map), then asserts geometry, page
-# counts, 30 names, four role labels, agenda rows 3..10, nine layouts in both
-# themes, the PPTX/PDF colour sync and the metrics digest.
-SELFCHECK OK (74 checks, skipped=0)
-# exit=0, docs/checks/selfcheck.log 5,381 B
+selfcheck start
+[ok] tests/test_text_width.py passes (pytest-compatible, runner built in)  TEXT WIDTH OK (7 cases)
+[ok] agenda type is whole points and never below 14 pt  body 14 pt, page titles [25, 30]
+[ok] deck pdf default: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 1F2A44 E4572E E8DCC8
+[ok] deck pdf alt: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 7A1F2B E4572E E8DCC8
+[ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
 
-## B. clean venv created inside the checkout (.venv), no PyMuPDF (review default)
-$ python scripts/build_all.py --data data/attendees.csv --theme default
-font: builtin CID STSong-Light (no font file opened)
-seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
-badges: 30 pages, trim [90.0, 120.0] mm
-deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-deck pdf default: 9 pages on disk
-deck colour sync: ok
-[skip] PyMuPDF not installed; render checks skipped
-[skip] evidence not rendered: ac1-badge-four-roles.png
-[skip] evidence not rendered: ac3-deck-theme-comparison.png
-build_all done
+SELFCHECK OK (82 checks, skipped=0)
+# exit=0, docs/checks/selfcheck.log 6,246 B
+
+## B. clean venv inside the checkout, no PyMuPDF (review default)
+$ .venv/Scripts/python scripts/build_all.py --data data/attendees.csv --theme default
 BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log in that run 3,905 B / 61 lines
-# every PDF and PPTX is written; only the PNG evidence sheets are skipped,
-# which is why the committed PNGs stay in the repository.
+# exit=0, docs/checks/build.log 3,984 B / 61 lines (`[skip] PyMuPDF not installed`
+# replaces the single `evidence render` row, so the row count is identical)
 
-$ python scripts/selfcheck.py
-SELFCHECK OK (74 checks, skipped=1)
-# exit=0, docs/checks/selfcheck.log 5,408 B
-# the self-check counts repository files only, so .venv site-packages fonts are
-# rasteriser; the cross-format recolour proof still runs and passes:
+$ .venv/Scripts/python scripts/selfcheck.py
+[skip] cover panel pixel differs between themes  PyMuPDF not installed; crosscheck_deck.py still proves both themes
+SELFCHECK OK (82 checks, skipped=1)
+# exit=0, docs/checks/selfcheck.log 6,273 B; the other 81 assertions all run, including
+# the per-layout three-colour check on both themes and the PPTX/PDF text comparison.
+
+## cross-format and offline metric proofs (same commit, either environment)
 $ python scripts/crosscheck_deck.py
 DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+# exit=0; every layout must paint primary, secondary and accent or the run fails
+$ python scripts/metrics_proof.py
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)
+# exit=0; repeated run prints the identical digest

@@ -19,12 +19,12 @@ python -m pip install -r requirements.txt
 `build_all.py --no-render`（或 `SKIP_RENDER=1`）跳过取证渲染，PDF / PPTX 照常产出。
 干净 venv 只装 `requirements.txt` 时 `render.py` 也不会在 import 期失败：构建打印一行
 `[skip] PyMuPDF not installed; render checks skipped` 后照常写完所有 PDF / PPTX（日志仍是 61 行），
-`selfcheck.py` 只把唯一需要栅格化的封面像素比对记为 skip，末行 `SELFCHECK OK (74 checks, skipped=1)`；
-装了 PyMuPDF 时末行是 `SELFCHECK OK (74 checks, skipped=0)`。两种环境都退出 0，逐字输出见
+`selfcheck.py` 只把唯一需要栅格化的封面像素比对记为 skip，末行 `SELFCHECK OK (82 checks, skipped=1)`；
+装了 PyMuPDF 时末行是 `SELFCHECK OK (82 checks, skipped=0)`。两种环境都退出 0，逐字输出见
 `docs/checks/no-fitz.log` 与 `docs/checks/offline-proof.log`。
 虚拟环境可以建在仓库内（`.venv`）：`selfcheck.py` 只统计 git 跟踪文件（仓库没有 `.git` 时按剪枝遍历，排除
 `.venv`、`venv`、`env`、`.tox`、`site-packages`、`__pycache__`、`build`、`dist` 与所有点开头目录），
-所以 site-packages 里的字体不会被算成仓库产物；`docs/checks/no-fitz.log`（4,037 B）记录了仓库内 `.venv`
+所以 site-packages 里的字体不会被算成仓库产物；`docs/checks/no-fitz.log`（4,843 B）记录了仓库内 `.venv`
 与「无 `.git` 的 codeload 解包」两种跑法。
 
 ## 快速开始
@@ -34,48 +34,53 @@ python scripts/build_all.py --data data/attendees.csv --theme default
 python scripts/crosscheck_deck.py   # PPTX 与 PDF 逐页颜色令牌一致
 python scripts/selfcheck.py
 python scripts/metrics_proof.py     # 纯离线的姓名适配与主题令牌摘要
+python -m pytest tests -q           # 姓名计量口径（可选，需要 pytest）
 ```
 
 `build_all.py` 一次性产出全部物料（PDF、PPTX、PNG 证据图）与生成日志，末行 `BUILD OK`；
 `selfcheck.py` 做尺寸、页数、版式、批量覆盖、换色、字体来源与跨格式一致性断言，
-末行 `SELFCHECK OK (74 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
+末行 `SELFCHECK OK (82 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
 ## 交付物与自检
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,070 B | `BUILD OK (61 lines logged)` | `docs/checks/build.log`（3,728 B）、`build.json`（1,733 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 26,211 B | `SELFCHECK OK (74 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（5,381 B）|
-| `python scripts/crosscheck_deck.py` | 6,044 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,199 B | `BUILD OK (61 lines logged)` | `docs/checks/build.log`（3,807 B）、`build.json`（1,733 B，路径均为仓库相对路径）|
+| `python scripts/selfcheck.py` | 29,966 B | `SELFCHECK OK (82 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,246 B）|
+| `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
-`BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (74 checks, skipped=0)`。干净 venv 只装
-`requirements.txt` 时：`BUILD OK (61 lines logged)`、`SELFCHECK OK (74 checks, skipped=1)`，唯一跳过的是封面像素比对。
+`BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (82 checks, skipped=0)`。干净 venv 只装
+`requirements.txt` 时：`BUILD OK (61 lines logged)`、`SELFCHECK OK (82 checks, skipped=1)`，唯一跳过的是封面像素比对。
 两段都 exit 0，后者完整摘录在 `docs/checks/no-fitz.log`。
 `docs/checks/no-render.log`（1,958 B）是一次真实 `--no-render` 构建的完整输出：末行 `BUILD OK (61 lines logged)`，
 `# exit=0 png_files=0`，说明跳过 PyMuPDF 取证后 PDF 仍然齐全、只是没有 PNG；`selfcheck.py` 里另有一条断言在
 临时目录复跑同一路径（`exit 0, png=0, deck pdf=True`）。
 
-`selfcheck.py` 的 74 项断言分十一组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF
+`selfcheck.py` 的 82 项断言分十二组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF
 MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
-版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、姓名按 Unicode 码点 2–6、纯 6 与「6 码点含
-间隔号」两例宽度不越界、7 码点姓名必须被拒、30 张席位卡无越界）、角色（胸牌四类中英文字标签都在）、
-议程（3 项与 10 项页逐页时间槽数量 + `agenda-range-*.pdf` 每页项数恰为 3..10）、主题（封面同点像素两版不等（无 PyMuPDF 时记为 skip，跨格式颜色断言仍执行）、
-两版 PPTX 的 `accent1` 不同）、字体（仓库零 `.ttf/.otf/.ttc`、常驻面为 `STSong-Light`、`theme.font_file()` 必须抛错、
+版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、姓名按 `visible_len` 计 2–6 个可见字符、纯 6 与「6 个可见字符含
+间隔号」两例宽度不越界、7 个可见字符姓名必须被拒、30 张席位卡无越界）、角色（胸牌四类中英文字标签都在）、
+议程（3 项与 10 项页逐页时间槽数量 + `agenda-range-*.pdf` 每页项数恰为 3..10 + 字号为整数且正文不低于 14 pt +
+每条议题在 14 pt 下不越界 + 10 行行距仍高于正文行）、主题（封面同点像素两版不等（无 PyMuPDF 时记为 skip，跨格式颜色断言仍执行）、
+两版 PPTX 的 `accent1` 不同、PDF 每个版式都同时出现主色/辅色/强调色三个算子）、姓名口径（`visible_len` 处理组合记号、ZWJ 与变体选择符，
+`tests/test_text_width.py` 7 例通过）、字体（仓库零 `.ttf/.otf/.ttc`、常驻面为 `STSong-Light`、`theme.font_file()` 必须抛错、
 `build.log` 记录「builtin CID / no font file opened」）、跨格式颜色一致（`DECK SYNC OK` 且日志两主题 `problems=0`）、
 仓库文件统计（字体二进制只数 git 跟踪文件，仓库内 `.venv`／`.tox` 等被排除）、文本覆盖（在临时目录重建全部产物并记录每一次 drawString，断言 30/30 姓名、四类标签、64 个 `.pptx` 段落全部落到 PDF）、
 离线证明（`metrics_proof.py` 两次 sha256 相同、日志记录同一摘要）、`--no-render` 路径。
 
-其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,460 B、`batch.py` 11,923 B、`agenda.py` 8,537 B、
-`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`theme.py` 4,762 B、`render.py` 4,521 B。
+其余脚本体量：`deck.py` 18,313 B、`deck_pdf.py` 13,615 B、`batch.py` 11,974 B、`agenda.py` 9,601 B、
+`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`theme.py` 5,963 B、`render.py` 4,521 B；`tests/test_text_width.py` 是姓名口径的可执行用例。
 
-AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,774，551,223 B）、
-`ac3-deck-nine-layouts-alt.png`（4,497×2,774，548,389 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，997,325 B，
+AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,774，551,457 B）、
+`ac3-deck-nine-layouts-alt.png`（4,497×2,774，548,575 B）、`ac3-deck-theme-comparison.png`（3,006×8,274，997,696 B，
 同一版式左右成对，左默认右换色），逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（1467×825），
 均由 `deck/*.pdf` 直接渲染。AC4 除 3 项 / 10 项两份外，还给出参数化全区间 `cards/agenda/agenda-range-a5.pdf` 与
-`agenda-range-strip.pdf`（各 8 页，依次 3、4、5、6、7、8、9、10 项）以及证据图 `ac4-agenda-range-3-to-10.png`（2,684×2,028）。
+`agenda-range-strip.pdf`（各 8 页，依次 3、4、5、6、7、8、9、10 项）以及证据图 `ac4-agenda-range-3-to-10.png`（2,684×2,028，559,669 B）。
+议程字号随项数按整数磅值分档（A5 22/20/18/17/16/15/14/14 pt，长条 20/18/17/16/15/14/14/14 pt），
+正文行（时间、议题、讲者）一律 14 pt 起，10 项时压缩行距与内边距而不是缩字。
 
 ## 字体与安全
 
@@ -95,13 +100,15 @@ AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/a
 | --- | --- |
 | `data/attendees.csv` | 30 位虚构参会者，列为 `attendee_id,name,company,role,title,table,seat,checkin_code`；`role` 取 `guest` / `member` / `staff` / `media` |
 | `data/agenda.json` | 10 项议程（时间、标题、讲者），议程单按 `--items` 截取前 N 项 |
+| `tests/test_text_width.py` | `visible_len` 的 7 个用例，pytest 兼容，也可直接 `python tests/test_text_width.py` |
 
-姓名支持 2–6 字，**按 Unicode 码点原样计数**：不做任何字符豁免、不拿宽度折算长度。
-`阿依古丽·艾山` 是 7 个码点，因此不在数据集内，`load_attendees()` 会直接拒绝并报出字数；
-6 码点用两个真实样例：纯汉字 `阿布都热合曼`（81.0 pt，宽 486.0 pt = 171.4 mm）与含间隔号的
-`艾山·买买提`（6 个码点，81.0 pt，宽 486.0 pt），都在 172 mm 上限内。
-席位卡姓名上限 172 mm、初始 104 pt，按 0.5 pt 步进自动降字号，直到整行宽度落入版面；
-胸牌姓名同一套逻辑，上限 36 pt。
+姓名支持 2–6 字，**按用户可见字符计数**（`theme.visible_len`）：组合记号（Unicode 组合类非 0）、
+零宽连接符/零宽空格、VS15/VS16 变体选择符不增加计数，所以 `A\u0301` 是 1、`❤️` 是 1、`张\u200b伟` 是 2。
+间隔号算 1 个可见字符：`阿依古丽·艾山` 是 7，不在数据集内，`load_attendees()` 会拒绝并报出字数；
+6 个可见字符用两个样例：纯汉字 `阿布都热合曼`（81 pt，宽 486.0 pt = 171.4 mm）与含间隔号的
+`艾山·买买提`（同理 81 pt / 486.0 pt），都在 172 mm 上限内。
+席位卡姓名上限 172 mm、初始 104 pt，按 1 pt 步进自动降字号（整数磅值，印刷更锐利）；
+胸牌姓名同一套逻辑，上限 36 pt。`tests/test_text_width.py` 固定了这些用例，`selfcheck.py` 每次都会执行它。
 
 ## 命令行
 
@@ -129,6 +136,7 @@ cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 �
 cards/signage/ 指引台卡：A4 四款
 scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / crosscheck_deck / build_all / selfcheck / metrics_proof / render）
 data/          参会者 CSV 与议程 JSON
+tests/         visible_len 的可执行用例（pytest 兼容）
 docs/evidence/ AC1–AC4 逐条证据图（PNG）
 docs/checks/   生成日志、自检日志、跨格式颜色校验、离线证明与 --no-render 构建日志
 ```

@@ -43,10 +43,17 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from theme import ROLES, fit_size, name_length, name_ok, text_width  # noqa: E402
+from theme import ROLES, fit_size, name_length, name_ok, text_width, visible_len  # noqa: E402
 import theme as theme_pkg  # noqa: E402
 
 MM = 25.4 / 72.0
+
+
+def mm_width(mm):
+    """Millimetres to points, for type-fitting assertions."""
+    return mm * 72.0 / 25.4
+
+
 LOG = []
 COUNT = [0]
 SKIPPED = [0]
@@ -209,8 +216,8 @@ def main():
     check("attendees.csv has 30 rows", len(rows) == 30, "%d rows" % len(rows))
 
     lens = [name_length(r["name"]) for r in rows]
-    check("every name is 2-6 characters", min(lens) >= 2 and max(lens) <= 6,
-          "min=%d max=%d" % (min(lens), max(lens)))
+    check("every name is 2-6 visible characters", min(lens) >= 2 and max(lens) <= 6,
+          "min=%d max=%d, visible_len on every row" % (min(lens), max(lens)))
     check("2-character name present", 2 in lens,
           next(r["name"] for r in rows if name_length(r["name"]) == 2))
     check("6-character name present", 6 in lens,
@@ -221,18 +228,31 @@ def main():
                       if name_length(r["name"]) == 6 and "·" in r["name"])
     check("pure 6-hanzi name present (no separator)",
           len(pure_six) == 6 and name_length(pure_six) == 6, pure_six)
-    check("name length counts code points, the interpunct included",
-          len(dotted_six) == 6 and name_length(dotted_six) == 6, dotted_six)
+    check("interpunct counts as one visible character",
+          visible_len(dotted_six) == 6 and len(dotted_six) == 6, dotted_six)
+    # visible_len is the rule for both the data gate and the type fitting
+    cases = [("欧阳小明", 4), ("A\u0301", 1), ("阿依古丽·艾山", 7),
+             ("阿布都热合曼", 6), ("\u2764\ufe0f", 1), ("张\u200b伟", 2)]
+    wrong = [(s, visible_len(s), want) for s, want in cases if visible_len(s) != want]
+    check("visible_len ignores combining marks, ZWJ and variation selectors",
+          not wrong, "%d cases, e.g. A+U0301 -> 1, VS16 emoji -> 1" % len(cases))
     seven = "阿依古丽·艾山"
-    check("a 7 code point name is rejected, never squeezed to 6",
-          name_length(seven) == 7 and not name_ok(seven),
-          "%s -> %d" % (seven, name_length(seven)))
+    check("a 7 visible-character name is rejected, never squeezed to 6",
+          visible_len(seven) == 7 and not name_ok(seven),
+          "%s -> %d" % (seven, visible_len(seven)))
+    tests_run = subprocess.run([sys.executable, str(ROOT / "tests" / "test_text_width.py")],
+                               cwd=str(ROOT), capture_output=True, env=_child_env(),
+                               encoding="utf-8", errors="replace", timeout=120)
+    tests_tail = ((tests_run.stdout or "").strip().splitlines() or [""])[-1]
+    check("tests/test_text_width.py passes (pytest-compatible, runner built in)",
+          tests_run.returncode == 0 and tests_tail.startswith("TEXT WIDTH OK"),
+          tests_tail)
     roles_present = {r["role"] for r in rows}
     check("four roles in the data", roles_present == {"guest", "member", "staff", "media"},
           ", ".join(sorted(roles_present)))
 
     limit = 200 - 28
-    sizes = {r["name"]: fit_size(r["name"], limit * 72 / 25.4, 104, 34, bold=True, step=0.5)
+    sizes = {r["name"]: fit_size(r["name"], limit * 72 / 25.4, 104, 34, bold=True, step=1)
              for r in rows}
     overflow = [n for n, s in sizes.items()
                 if text_width(n, s, bold=True) > limit * 72 / 25.4 + 0.01]
@@ -257,6 +277,7 @@ def main():
     # ---- rebuild every artifact once, recording the drawn strings
     import agenda as agenda_pkg
     import batch as batch_pkg
+    import crosscheck_deck as crosscheck_pkg
     import deck as deck_pkg
     import deck_pdf as deck_pdf_pkg
     import signage as signage_pkg
@@ -272,13 +293,15 @@ def main():
         badge_spec = batch_pkg.build_badges(data, work / "badges-30-bleed.pdf", bleed=True)
         batch_pkg.build_badges(data, work / "badges-30.pdf", bleed=False)
     agenda_taps = {}
+    agenda_specs = {}
     for n in (3, 10):
         for folder in ("a5", "strip"):
             tap = TextTap()
             builder = (agenda_pkg.build_agenda_a5 if folder == "a5"
                        else agenda_pkg.build_agenda_strip)
             with tap:
-                builder(work / ("agenda-%s-%d-items.pdf" % (folder, n)), n)
+                agenda_specs[(folder, n)] = builder(
+                    work / ("agenda-%s-%d-items.pdf" % (folder, n)), n)
             agenda_taps[(folder, n)] = tap
     agenda_tap = TextTap()
     with agenda_tap:
@@ -373,6 +396,41 @@ def main():
           rng_st["pages"] == 8 and rng_st["counts"] == list(range(3, 11)),
           "strip counts %s" % rng_st["counts"])
 
+    # type floor: entry lines never drop below 14 pt; sizes are whole points only
+    bad_sizes = []
+    for n in range(3, 11):
+        for folder in ("a5", "strip"):
+            spec = agenda_specs.get((folder, n))
+            if spec is not None:
+                got = (spec["body_pt"], spec["title_pt"])
+            else:
+                got = (agenda_pkg.BODY_PT, agenda_pkg.TITLE_RAMP[folder][n])
+            body, title = got
+            if body < 14 or title < 14 or title != int(title) or body != int(body):
+                bad_sizes.append((folder, n, body, title))
+    check("agenda type is whole points and never below 14 pt",
+          not bad_sizes and agenda_pkg.BODY_PT == 14
+          and min(agenda_pkg.PAGE_TITLE_PT.values()) >= 18
+          and not bad_sizes,
+          "body %d pt, page titles %s, ramp %s" % (
+              agenda_pkg.BODY_PT, sorted(agenda_pkg.PAGE_TITLE_PT.values()),
+              sorted(set(agenda_pkg.TITLE_RAMP["a5"].values()))))
+    for folder, width_mm, label in (("a5", 96, "A5"), ("strip", 78, "strip")):
+        too_wide = [it["title"] for it in agenda_pkg.load_items()
+                    if text_width(it["title"], 14, bold=True) > mm_width(width_mm)]
+        check("every agenda title fits at 14 pt on the %s" % label,
+              not too_wide, "%d titles, widest %.1f mm" % (
+                  len(agenda_pkg.load_items()),
+                  max(text_width(it["title"], 14, bold=True) for it in agenda_pkg.load_items()) / (72 / 25.4)))
+    tight = []
+    for folder in ("a5", "strip"):
+        spec = agenda_specs[(folder, 10)]
+        if spec["row_h_mm"] < spec["body_off_mm"] + 1.2:
+            tight.append((folder, spec["row_h_mm"], spec["body_off_mm"]))
+    check("ten agenda rows keep leading above the 14 pt body line",
+          not tight, "%s" % {f: (agenda_specs[(f, 10)]["row_h_mm"],
+                                 agenda_specs[(f, 10)]["body_off_mm"]) for f in ("a5", "strip")})
+
     # ---- signage
     sz_sign = pdf_pages(work / "signage-a4.pdf")
     check("signage: 4 pages", len(sz_sign) == 4, "%d pages" % len(sz_sign))
@@ -435,6 +493,15 @@ def main():
               not missing_paras, "%d paragraphs, %d missing%s" % (
                   paragraphs, len(missing_paras),
                   (" (" + "; ".join(missing_paras[:3]) + ")") if missing_paras else ""))
+        # per-layout recolour proof: each of the nine pages must paint all three
+        # theme colours in its content stream, not just the deck as a whole
+        matrix = crosscheck_pkg.layout_colour_matrix(pdf, theme)
+        required = crosscheck_pkg.required_hexes(theme)
+        holes = [(i + 1, sorted(required - hit)) for i, hit in enumerate(matrix) if required - hit]
+        check("deck pdf %s: all nine layouts paint the three theme colours" % theme,
+              len(matrix) == 9 and not holes,
+              "9/9 layouts, %d colours each: %s" % (
+                  len(required), " ".join(sorted(required))))
 
     build_log = ROOT / "docs" / "checks" / "build.log"
     build_log_text = build_log.read_text(encoding="utf-8") if build_log.exists() else ""
@@ -455,8 +522,7 @@ def main():
 
     binaries = font_binaries()
     check("the repository ships no font binary", not binaries,
-          "%d .ttf/.otf/.ttc files in %d repository files" % (len(binaries),
-                                                              len(repo_files())))
+          "%d .ttf/.otf/.ttc files in the tracked tree" % len(binaries))
 
     # reviewers commonly create the virtualenv inside the checkout; its
     # site-packages fonts are not repository content and must not fail the scan

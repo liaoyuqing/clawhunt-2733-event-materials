@@ -1,7 +1,10 @@
 """Agenda sheet: A5 single side and 100 x 210 mm tall strip.
 
 The item count is the single variable: 3 to 10 rows are redistributed
-and re-fitted automatically, so the same script covers both examples.
+automatically. Type sizes step down with the count but never below BODY_PT
+(14 pt) and are always whole points: no half-point interpolation, so the type
+stays crisp at 110 dpi previews and on press. When ten rows need the room, the
+leading and padding shrink, not the type.
 """
 from __future__ import annotations
 
@@ -16,6 +19,16 @@ from theme import (family, fit_size, hexcolor, register_fonts, text_width, BRAND
 
 AGENDA_FILE = Path(__file__).resolve().parents[1] / "data" / "agenda.json"
 
+BODY_PT = 14                 # floor for every agenda entry line (time, title, speaker)
+TITLE_MIN_PT = 14           # entry title floor; page title stays far above 18 pt
+PAGE_TITLE_PT = {"a5": 30, "strip": 25}
+TITLE_RAMP = {"a5": {3: 22, 4: 20, 5: 18, 6: 17, 7: 16, 8: 15, 9: 14, 10: 14},
+              "strip": {3: 20, 4: 18, 5: 17, 6: 16, 7: 15, 8: 14, 9: 14, 10: 14}}
+
+A5_MM = (148, 210)
+STRIP_MM = (100, 210)
+COUNTS = tuple(range(3, 11))       # the whole 3-10 sweep, not just the two ends
+
 
 def load_items():
     data = json.loads(AGENDA_FILE.read_text(encoding="utf-8"))
@@ -29,16 +42,21 @@ def _rows(n, top, bottom, max_row):
     return row_h, start
 
 
-def _divider(y, row_h, speaker_off, title_off):
-    """Hairline midway between one row's speaker line and the next row's title."""
-    speaker_base = y - mmpt(speaker_off)
-    next_title = y - mmpt(row_h) - mmpt(title_off)
-    return max((speaker_base + next_title) / 2.0, speaker_base - mmpt(3.5))
+def _divider(y, row_h, body_off):
+    """Hairline inside the gap between one row's speaker line and the next title."""
+    return y - mmpt(min(row_h - 0.7, (body_off + row_h) / 2.0))
 
 
-A5_MM = (148, 210)
-STRIP_MM = (100, 210)
-COUNTS = tuple(range(3, 11))       # the whole 3-10 sweep, not just the two ends
+def _fit_int(text, max_width_pt, max_size):
+    """Largest whole-point size that fits; never below BODY_PT.
+
+    Integer steps only: a 0.5 pt tail would show as uneven stems at 110 dpi
+    and on a plate, so the type ramp is 22/20/18/17/16/15/14 pt, nothing else.
+    """
+    size = int(max_size)
+    while size > BODY_PT and text_width(text, size, bold=True) > max_width_pt:
+        size -= 1
+    return size
 
 
 def _a5_page(c, count):
@@ -52,7 +70,7 @@ def _a5_page(c, count):
     pdfkit.draw_tracked(c, mmpt(134), mmpt(196.6), EVENT_EN, 6, hexcolor("#6E7480"),
                         mmpt(0.5), align="right")
     # title block
-    c.setFont(family(True), 30)
+    c.setFont(family(True), PAGE_TITLE_PT["a5"])
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(14), mmpt(168), "大会议程")
     pdfkit.draw_tracked(c, mmpt(14.6), mmpt(159.5), "AGENDA", 8.5, hexcolor("#E4572E"),
@@ -64,27 +82,32 @@ def _a5_page(c, count):
     c.drawString(mmpt(14), mmpt(148.5), EVENT_DATE)
     c.setFillColor(hexcolor("#6E7480"))
     c.drawRightString(mmpt(134), mmpt(148.5), EVENT_VENUE)
-    # rows
+    # rows: type steps down with the count, leading takes the squeeze
     top, bottom = 140.0, 24.0
     row_h, start = _rows(n, top, bottom, 30.0)
-    title_size = 22 if n <= 3 else (18 if n <= 4 else (15 if n <= 6 else (12 if n <= 8 else 9.8)))
-    meta_size = 10.5 if n <= 3 else (9.5 if n <= 4 else (8.5 if n <= 6 else 7.5 if n <= 8 else 6.6))
-    t_off = 5.0
-    s_off = min(t_off + max(4.6, title_size * (25.4 / 72) * 1.05), row_h - 1.9)
+    title_size = TITLE_RAMP["a5"][n]
+    if n <= 4:
+        t_off, body_off = 7.2, 14.5
+    elif n <= 6:
+        t_off, body_off = 6.4, 12.8
+    elif n <= 8:
+        t_off, body_off = 5.6, 11.4
+    else:
+        t_off, body_off = 4.7, 9.7
     for i, item in enumerate(items):
         y = mmpt(start - i * row_h)
+        c.setFont(family(True), BODY_PT)
         c.setFillColor(hexcolor("#1F2A44"))
-        c.setFont(family(True), meta_size + 0.5)
         c.drawString(mmpt(14), y - mmpt(t_off), item["time"])
-        tsize = fit_size(item["title"], mmpt(96), title_size, 7.0, bold=True, step=0.5)
+        tsize = _fit_int(item["title"], mmpt(96), title_size)
         c.setFont(family(True), tsize)
         c.setFillColor(hexcolor("#1F2A44"))
         c.drawString(mmpt(40), y - mmpt(t_off), item["title"])
-        c.setFont(family(False), meta_size)
+        c.setFont(family(False), BODY_PT)
         c.setFillColor(hexcolor("#6E7480"))
-        c.drawString(mmpt(40), y - mmpt(s_off), item["speaker"])
+        c.drawString(mmpt(40), y - mmpt(body_off), item["speaker"])
         if i < n - 1:
-            yy = _divider(y, row_h, s_off, t_off)
+            yy = _divider(y, row_h, body_off)
             pdfkit.rule(c, mmpt(14), yy, mmpt(134), yy, hexcolor("#D8CDBA"), 0.4)
     # footer
     pdfkit.rule(c, mmpt(14), mmpt(16), mmpt(134), mmpt(16), hexcolor("#D8CDBA"), 0.5)
@@ -93,7 +116,8 @@ def _a5_page(c, count):
     c.drawString(mmpt(14), mmpt(10.5), BRAND_CN + " · " + EVENT_CN + " · 议程以现场为准")
     c.drawRightString(mmpt(134), mmpt(10.5), f"{n} 项议程")
     c.showPage()
-    return {"items": n, "page_mm": list(A5_MM)}
+    return {"items": n, "page_mm": list(A5_MM), "title_pt": title_size,
+            "body_pt": BODY_PT, "row_h_mm": round(row_h, 1), "body_off_mm": body_off}
 
 
 def build_agenda_a5(out_path, count):
@@ -108,13 +132,18 @@ def build_agenda_a5(out_path, count):
 
 
 def _strip_page(c, count):
-    """Draw one 100 x 210 mm strip page holding count items."""
+    """Draw one 100 x 210 mm strip page holding count items.
+
+    Two lines per entry: the title, then the time and the speaker on one line.
+    That keeps every line at BODY_PT even at ten rows, where a three-line entry
+    would no longer fit the 100 mm width.
+    """
     items = load_items()[:count]
     n = len(items)
     c.setFillColor(hexcolor("#E4572E"))
     c.rect(mmpt(10), mmpt(197), mmpt(3), mmpt(3), stroke=0, fill=1)
     pdfkit.draw_tracked(c, mmpt(14.5), mmpt(197.6), BRAND_CN, 7, hexcolor("#1F2A44"), mmpt(0.4))
-    c.setFont(family(True), 25)
+    c.setFont(family(True), PAGE_TITLE_PT["strip"])
     c.setFillColor(hexcolor("#1F2A44"))
     c.drawString(mmpt(10), mmpt(177), "大会议程")
     pdfkit.draw_tracked(c, mmpt(10.4), mmpt(170), "AGENDA", 7.5, hexcolor("#E4572E"),
@@ -129,24 +158,29 @@ def _strip_page(c, count):
     c.drawString(mmpt(10), mmpt(155.5), EVENT_VENUE)
     top, bottom = 148.0, 22.0
     row_h, start = _rows(n, top, bottom, 34.0)
-    title_size = 16 if n <= 3 else (13.5 if n <= 4 else (11.5 if n <= 6 else (9.6 if n <= 8 else 8.2)))
-    t_off = 4.6
-    title_off = t_off + max(3.4, title_size * (25.4 / 72) * 1.05)
-    s_off = min(title_off + max(3.2, 6.3 * (25.4 / 72) * 1.55), row_h - 1.3)
+    title_size = TITLE_RAMP["strip"][n]
+    if n <= 4:
+        t_off, body_off = 6.8, 14.8
+    elif n <= 6:
+        t_off, body_off = 6.0, 13.0
+    elif n <= 8:
+        t_off, body_off = 5.2, 11.2
+    else:
+        t_off, body_off = 4.6, 9.4
     for i, item in enumerate(items):
         y = mmpt(start - i * row_h)
-        c.setFont(family(True), 7.2)
-        c.setFillColor(hexcolor("#E4572E"))
-        c.drawString(mmpt(10), y - mmpt(4.6), item["time"])
-        tsize = fit_size(item["title"], mmpt(78), title_size, 6.4, bold=True, step=0.5)
+        tsize = _fit_int(item["title"], mmpt(78), title_size)
         c.setFont(family(True), tsize)
         c.setFillColor(hexcolor("#1F2A44"))
-        c.drawString(mmpt(10), y - mmpt(title_off), item["title"])
-        c.setFont(family(False), 6.3)
+        c.drawString(mmpt(10), y - mmpt(t_off), item["title"])
+        c.setFont(family(True), BODY_PT)
+        c.setFillColor(hexcolor("#E4572E"))
+        c.drawString(mmpt(10), y - mmpt(body_off), item["time"])
+        c.setFont(family(False), BODY_PT)
         c.setFillColor(hexcolor("#6E7480"))
-        c.drawString(mmpt(10), y - mmpt(s_off), item["speaker"])
+        c.drawString(mmpt(28), y - mmpt(body_off), item["speaker"])
         if i < n - 1:
-            yy = _divider(y, row_h, s_off, t_off)
+            yy = _divider(y, row_h, body_off)
             pdfkit.rule(c, mmpt(10), yy, mmpt(90), yy, hexcolor("#D8CDBA"), 0.35)
     pdfkit.rule(c, mmpt(10), mmpt(14), mmpt(90), mmpt(14), hexcolor("#D8CDBA"), 0.5)
     c.setFont(family(False), 5.8)
@@ -154,11 +188,12 @@ def _strip_page(c, count):
     c.drawString(mmpt(10), mmpt(9), BRAND_CN + " · " + EVENT_CN)
     c.drawRightString(mmpt(90), mmpt(9), f"{n} 项")
     c.showPage()
-    return {"items": n, "page_mm": list(STRIP_MM)}
+    return {"items": n, "page_mm": list(STRIP_MM), "title_pt": title_size,
+            "body_pt": BODY_PT, "row_h_mm": round(row_h, 1), "body_off_mm": body_off}
 
 
 def build_agenda_strip(out_path, count):
-    """100 x 210 mm tall strip, same data, tighter type ramp."""
+    """100 x 210 mm tall strip, same data, two lines per entry."""
     register_fonts()
     c = Canvas(str(out_path), pagesize=(mmpt(STRIP_MM[0]), mmpt(STRIP_MM[1])))
     c.setTitle("会员空间平台 · 大会议程长条")

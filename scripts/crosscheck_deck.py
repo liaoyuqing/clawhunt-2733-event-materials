@@ -25,6 +25,7 @@ SLIDE_SCHEME_RE = re.compile(r'schemeClr val="(\w+)"')
 SLIDE_HEX_RE = re.compile(r'srgbClr val="([0-9A-Fa-f]{6})"')
 PDF_RGB_RE = re.compile(rb"([0-9.]+) ([0-9.]+) ([0-9.]+) (?:rg|RG)")
 PALETTE_KEYS = ("primary", "secondary", "accent", "ink", "sand", "line", "paper", "muted", "positive")
+REQUIRED_PER_LAYOUT = ("primary", "secondary", "accent")   # each layout must show all three
 
 
 def theme_scheme(pptx_path):
@@ -91,8 +92,21 @@ def palette(theme_name):
     return {p[k].lstrip("#").upper() for k in PALETTE_KEYS}
 
 
+def required_hexes(theme_name):
+    """The three theme colours every layout must paint on the PDF page."""
+    p = THEMES[theme_name]
+    return {p[k].lstrip("#").upper() for k in REQUIRED_PER_LAYOUT}
+
+
+def layout_colour_matrix(pdf_path, theme_name):
+    """Per layout: which of the three required theme colours its page paints."""
+    need = required_hexes(theme_name)
+    return [need & page for page in pdf_tokens(pdf_path)]
+
+
 def check(theme_name, pptx_path, pdf_path, expected_layouts=9):
     pal = palette(theme_name)
+    need = required_hexes(theme_name)
     scheme = theme_scheme(pptx_path)
     s_pages = slide_tokens(pptx_path, scheme)
     d_pages = pdf_tokens(pdf_path)
@@ -109,6 +123,9 @@ def check(theme_name, pptx_path, pdf_path, expected_layouts=9):
                             f"only_pdf={sorted(d_tok - s_tok)}")
         if len(s_tok) < 2:
             problems.append(f"{theme_name} page {i}: only {len(s_tok)} theme tokens")
+        missing = need - d_hex
+        if missing:
+            problems.append(f"{theme_name} page {i}: missing theme colours {sorted(missing)}")
     return problems, s_pages, d_pages, scheme
 
 

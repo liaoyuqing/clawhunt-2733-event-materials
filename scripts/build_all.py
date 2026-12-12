@@ -79,7 +79,7 @@ def main(argv=None):
     log(lines, "font: builtin CID %s (no font file opened)" % fonts["regular"])
 
     attendees = load_attendees(args.data)
-    log(lines, "attendees: %d rows, roles: %s, name rule: %d-%d code points" % (
+    log(lines, "attendees: %d rows, roles: %s, name rule: %d-%d visible characters" % (
         len(attendees),
         {r: sum(1 for a in attendees if a.role == r)
          for r in ("guest", "member", "staff", "media")}, NAME_MIN, NAME_MAX))
@@ -117,8 +117,8 @@ def main(argv=None):
     for n in (3, 10):
         a5 = build_agenda_a5(agenda_dir / ("agenda-a5-%d-items.pdf" % n), n)
         st = build_agenda_strip(agenda_dir / ("agenda-strip-%d-items.pdf" % n), n)
-        log(lines, "agenda %2d items: A5 %s mm / strip %s mm" % (
-            n, a5["page_mm"], st["page_mm"]))
+        log(lines, "agenda %2d items: A5 %s mm title %d pt / strip %s mm title %d pt, body %d pt" % (
+            n, a5["page_mm"], a5["title_pt"], st["page_mm"], st["title_pt"], a5["body_pt"]))
     rng_a5 = build_agenda_range(agenda_dir / "agenda-range-a5.pdf", "a5")
     rng_st = build_agenda_range(agenda_dir / "agenda-range-strip.pdf", "strip")
     log(lines, "agenda range: %s..%s, %d pages, A5 %s mm / strip %s mm" % (

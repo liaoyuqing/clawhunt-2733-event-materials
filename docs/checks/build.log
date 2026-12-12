@@ -1,8 +1,8 @@
-build_all start 2026-12-12T16:25:57
+build_all start 2026-12-12T17:22:33
 data: data/attendees.csv
 theme: default
 font: builtin CID STSong-Light (no font file opened)
-attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 visible characters
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
   fit: 张伟 (2 chars) -> 104.0 pt, width 208.0 / limit 487.6, fits=True
@@ -38,8 +38,8 @@ seat cards (no bleed): 30 pages
 badges: 30 pages, trim [90.0, 120.0] mm
 badges (no bleed): 30 pages
 agenda source items: 10
-agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
-agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda  3 items: A5 [148, 210] mm title 22 pt / strip [100, 210] mm title 20 pt, body 14 pt
+agenda 10 items: A5 [148, 210] mm title 14 pt / strip [100, 210] mm title 14 pt, body 14 pt
 agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
 signage: 4 pages [210, 297] mm
 deck default: 9 slides, member-space-platform-default.pptx

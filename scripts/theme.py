@@ -10,6 +10,7 @@ on disk, so the build chain never opens a font parser on actor-supplied data.
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 from pathlib import Path
 
 from reportlab.lib.colors import Color, HexColor
@@ -74,8 +75,11 @@ FONT_MODE = "builtin"
 FONT_SOURCE = "builtin"
 FONT_FILES: dict = {}
 FONT_INFO: dict = {}
-NAME_MIN = 2                 # the 2-6 rule counts code points, nothing is exempt
+NAME_MIN = 2                 # the 2-6 rule counts what a reader sees, 2-6 glyphs
 NAME_MAX = 6
+
+# zero-width and selector code points that never stand for a visible glyph
+_INVISIBLE = {"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\ufe0e", "\ufe0f"}
 
 
 def register_fonts(force: bool = False, **_ignored) -> dict:
@@ -109,8 +113,12 @@ def text_width(text: str, size: float, bold: bool = False) -> float:
     return pdfmetrics.stringWidth(text, family(bold), size)
 
 def fit_size(text: str, max_width_pt: float, max_size: float, min_size: float,
-             bold: bool = True, step: float = 0.5) -> float:
-    """Largest size at which text still fits max_width_pt."""
+             bold: bool = True, step: float = 1.0) -> float:
+    """Largest size at which text still fits max_width_pt.
+
+    Whole points by default: fractional sizes rasterise and print unevenly, so
+    the whole chain steps in 1 pt and only accepts integer sizes.
+    """
     size = max_size
     while size > min_size:
         if text_width(text, size, bold) <= max_width_pt:
@@ -118,9 +126,31 @@ def fit_size(text: str, max_width_pt: float, max_size: float, min_size: float,
         size -= step
     return min_size
 
+def visible_len(text: str) -> int:
+    """User-perceived character count (approximate grapheme clusters).
+
+    Counts code points that paint a glyph and skips the ones that only modify the
+    previous glyph: combining marks (Unicode combining class != 0), zero-width
+    joiners/spaces and variation selectors 15/16 (plus the U+E0100..E01EF range).
+    So "A\u0301" is 1, an emoji plus VS16 is 1, and "2-6 字" can be judged the
+    way a reader counts characters rather than the way Python counts code points.
+    Standard library only: unicodedata, no third-party dependency.
+    """
+    total = 0
+    for ch in text:
+        if unicodedata.combining(ch):
+            continue
+        if ch in _INVISIBLE:
+            continue
+        if 0xE0100 <= ord(ch) <= 0xE01EF:      # variation selectors supplement
+            continue
+        total += 1
+    return total
+
+
 def name_length(name: str) -> int:
-    """Length under the 2-6 rule: Unicode code points, no character is exempt."""
-    return len(name)
+    """Length under the 2-6 rule: visible characters, marks not counted."""
+    return visible_len(name)
 
 
 def name_ok(name: str) -> bool:

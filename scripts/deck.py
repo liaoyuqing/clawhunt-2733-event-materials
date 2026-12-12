@@ -216,7 +216,8 @@ def slide_agenda(prs, layout):
     text(s, 11.0, 1.15, 1.5, 0.3, "AGENDA", size=11, color=ACCENT, bold=True,
          align=PP_ALIGN.RIGHT)
     line(s, M, 1.9, 12.52, 1.9, color=ACCENT, width=1.4)
-    y = 2.28
+    rect(s, 12.16, 1.83, 0.36, 0.14, fill=SAND)   # secondary tab: every layout carries
+    y = 2.28                                        # primary + secondary + accent
     for i, (when, what, who) in enumerate(AGENDA_ROWS):
         text(s, M, y + 0.05, 1.0, 0.3, when, size=11, color=INK, bold=True)
         text(s, 1.95, y, 7.4, 0.4, what, size=17, color=INK)
@@ -301,6 +302,7 @@ def slide_data(prs, layout):
     values = [62, 74, 88, 100]
     labels = ["Q1", "Q2", "Q3", "Q4"]
     line(s, 0.95, base_y, 7.25, base_y, color=HAIRLINE, width=1.2)
+    rect(s, 0.95, 6.34, 6.3, 0.05, fill=SAND)     # secondary axis band, same reason
     x = 1.2
     for i, (value, label) in enumerate(zip(values, labels)):
         h = (value / 100.0) * (base_y - top_y)
