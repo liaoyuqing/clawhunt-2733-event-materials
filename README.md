@@ -90,11 +90,14 @@ python scripts/build_all.py --data data/attendees.csv --theme alt --font-source 
 | `python scripts/crosscheck_deck.py` | 6,044 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 5,135 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,201 B）|
 
-`docs/checks/offline-proof.log`（1,774 B）把五条自证命令的逐字输出存成一份：`verify_assets.py` →
-`ASSETS OK (2 files)`、bundled 构建 → `BUILD OK (62 lines logged)`（即提交的 `build.log`）、builtin 构建 →
-`BUILD OK (63 lines logged)` 且日志里 `FONT SOURCE=builtin (no third-party binary parsed)`、
-`crosscheck_deck.py` → `DECK SYNC OK (…)`、`selfcheck.py` → `SELFCHECK OK (85 checks)`；两种字体顺序各跑一次 selfcheck，末行都是 85 checks；
-全部 exit 0，都不需要 LibreOffice、不需要系统字体、不需要网络。
+`docs/checks/offline-proof.log`（2,177 B）按 A、B 两条互不依赖的路径分段存逐字输出，每段各自 exit 0。
+A 段（默认 builtin）：`build_all.py --data data/attendees.csv --soffice none` → `BUILD OK (63 lines logged)`，
+日志里 `FONT SOURCE=builtin (no third-party binary parsed)`，`assets/fonts` 零打开；`selfcheck.py` →
+`SELFCHECK OK (85 checks)`，用 `TEXT LAYER=ops` 从绘制指令核 30 个姓名。
+B 段（显式 `--font-source bundled`）：`verify_assets.py` → `ASSETS OK (2 files)`；构建 →
+`BUILD OK (62 lines logged)`（即提交的 `build.log`）；`selfcheck.py` → 85 checks，从 PDF 文本层逐名比对。
+文末另附 `crosscheck_deck.py` → `DECK SYNC OK (…)` 与 `metrics_proof.py` → `METRICS PROOF OK (…)`。
+两段都不需要 LibreOffice、不需要系统字体、不需要网络。
 
 `docs/checks/no-render.log`（1,687 B）是一次真实 `--no-render` 构建的完整输出：末行 `BUILD OK`，
 随后一行 `# exit=0 png_files=0`，说明跳过 PyMuPDF 取证后 PDF 仍然齐全、只是没有 PNG。

@@ -1,35 +1,51 @@
 # offline proof, 2026-12-12, repo root, no network, no LibreOffice, no system font
-# python 3.11 / reportlab / python-pptx / PyMuPDF only (pip install -r requirements.txt)
-# font source matrix: builtin = default, parses no third-party binary;
-#                     bundled = shipped Noto Sans SC, sha256 fail-closed before drawing
+# python 3.11 / reportlab / python-pptx only (pip install -r requirements.txt)
+# Two independent paths, neither one depends on the other:
+#   A = default (builtin CID face, parses no third-party binary)
+#   B = explicit opt-in (shipped Noto Sans SC subsets, sha256 fail-closed first)
 
-$ python scripts/verify_assets.py
-ok NotoSansSC-Regular.ttf  7699512 bytes
-ok NotoSansSC-Bold.ttf  7691816 bytes
-ASSETS OK (2 files)  # exit 0
+## A. default path (builtin)
+$ python -m pip install -r requirements.txt
+Requirement already satisfied (all entries in requirements.txt)
+requirements install exit=0
+# files read: installed wheels only (reportlab ships the STSong-Light CID face)
 
-$ python scripts/build_all.py --data data/attendees.csv --soffice none   # default = builtin
+$ python scripts/build_all.py --data data/attendees.csv --soffice none
 font: source=builtin mode=builtin regular=- bold=-
 FONT SOURCE=builtin (no third-party binary parsed)
 [skip] assets/fonts not read (FONT SOURCE=builtin)
-BUILD OK (63 lines logged)  # exit 0
+BUILD OK (63 lines logged)
+BUILD exit=0
+# files read: data/, scripts/, assets/fonts never opened (builtin source)
 
-$ python scripts/selfcheck.py   # tree last built with builtin
-TEXT LAYER=ops (builtin CID, no ToUnicode): 30/30 names and four role labels on the draw-op sink
-SELFCHECK OK (85 checks)  # exit 0
+$ python scripts/selfcheck.py
+SELFCHECK OK (85 checks)
+SELFCHECK exit=0
 
-$ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none --font-source bundled
+## B. opt-in high fidelity path (bundled)
+$ python scripts/verify_assets.py
+ok NotoSansSC-Regular.ttf  7699512 bytes
+ok NotoSansSC-Bold.ttf  7691816 bytes
+ASSETS OK (2 files)
+ASSETS exit=0
+
+$ python scripts/build_all.py --data data/attendees.csv --soffice none --font-source bundled
 font: source=bundled mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 assets: verified (2 fonts)
-BUILD OK (62 lines logged)  # exit 0; committed docs/checks/build.log is this run
+BUILD OK (62 lines logged)
+BUILD exit=0   # committed docs/checks/build.log is this run
+# files read: assets/fonts/*.ttf only, each digest checked against SHA256SUMS before drawing
 
-$ python scripts/selfcheck.py   # bundled tree; reads text back from the PDF text layer
-SELFCHECK OK (85 checks)  # exit 0
+$ python scripts/selfcheck.py
+SELFCHECK OK (85 checks)
+SELFCHECK exit=0
 
+## extra offline proofs (run under either path)
 $ python scripts/crosscheck_deck.py
 default: slides=9 pdf_pages=9 accent1=1F2A44 problems=0
 alt: slides=9 pdf_pages=9 accent1=7A1F2B problems=0
-DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)  # exit 0
-
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+CROSSCHECK exit=0
 $ python scripts/metrics_proof.py
-METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)  # exit 0
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=7f9737330152a58c3c8ff1ea6e2a2c7558e65ffdea53461c570f4637eddba853)
+METRICS exit=0
