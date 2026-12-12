@@ -1,0 +1,21 @@
+﻿# Offline self-proof for the 2733 delivery: three commands, their last lines.
+# Run from the repository root; no LibreOffice, no system font, no network.
+# generated 2026-12-12T12:59:46
+
+$ python scripts/verify_assets.py
+ok NotoSansSC-Regular.ttf  7699512 bytes
+ok NotoSansSC-Bold.ttf  7691816 bytes
+ASSETS OK (2 files)
+
+$ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none
+build_all done
+BUILD OK (60 lines logged)
+
+$ python scripts/build_all.py --data data/attendees.csv --theme alt --soffice none
+build_all done
+BUILD OK (60 lines logged)
+
+$ python scripts/selfcheck.py
+SELFCHECK OK (66 checks)
+
+# expected: ASSETS OK (2 files) / BUILD OK (60 lines logged) x2 / SELFCHECK OK (66 checks)

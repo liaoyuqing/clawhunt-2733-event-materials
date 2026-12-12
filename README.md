@@ -84,8 +84,10 @@ python scripts/build_all.py --data data/attendees.csv --theme default --pdf-back
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,667 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（60 行，3,763 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,667 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（60 行，3,759 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
 | `python scripts/selfcheck.py` | 19,204 B | `SELFCHECK OK (66 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,400 B）|
+
+`docs/checks/offline-proof.log`（728 B）把三条自证命令的逐字输出存成一份：`verify_assets.py` → `ASSETS OK (2 files)`、两次 `build_all.py --soffice none` → `BUILD OK (60 lines logged)`、`selfcheck.py` → `SELFCHECK OK (66 checks)`；三条都不需要 LibreOffice、不需要系统字体、不需要网络。
 
 `selfcheck.py` 的 66 项断言分八组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、纯 6 汉字与「6 汉字+间隔号」两例的宽都不越界、30 张席位卡无越界）、

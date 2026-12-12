@@ -1,6 +1,6 @@
-build_all start 2026-12-12T12:37:19
+build_all start 2026-12-12T12:59:57
 data: data/attendees.csv
-theme: default
+theme: alt
 font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
 assets: verified (2 fonts)
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
