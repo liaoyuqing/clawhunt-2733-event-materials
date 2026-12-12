@@ -14,8 +14,10 @@ import csv
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import fitz
@@ -292,12 +294,10 @@ def main():
     declared_sizes = {}
     for line in sums_text.splitlines():
         line = line.strip()
-        m = re.fullmatch(r"([0-9a-f]{64})\s+(\S+\.ttf)", line)
+        m = re.fullmatch(r"([0-9a-f]{64})\s+(\d+)\s+(\S+\.ttf)", line)
         if m:
-            declared[m.group(2)] = m.group(1)
-        m = re.fullmatch(r"# bytes (\d+)\s+(\S+\.ttf)", line)
-        if m:
-            declared_sizes[m.group(2)] = int(m.group(1))
+            declared[m.group(3)] = m.group(1)
+            declared_sizes[m.group(3)] = int(m.group(2))
     digests = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in faces}
     check("bundled faces match the SHA256SUMS digests",
           sorted(declared) == sorted(p.name for p in faces) and
@@ -313,6 +313,41 @@ def main():
           "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a" in prov_text
           and "bundle_fonts.py" in prov_text and "pyftsubset" in prov_text,
           "PROVENANCE.md %d chars" % len(prov_text))
+
+    # trust chain, level 1: the shipped manifest must pass its own verifier
+    va = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_assets.py")],
+                        cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    check("verify_assets.py passes on the shipped fonts",
+          va.returncode == 0 and "ASSETS OK (2 files)" in (va.stdout or ""),
+          ((va.stdout or va.stderr).strip().splitlines() or [""])[-1][:120])
+
+    # trust chain, level 2: a tampered digest must stop the build (fail closed)
+    tamper_root = Path(tempfile.mkdtemp(prefix="2733-assets-"))
+    try:
+        fonts_copy = tamper_root / "fonts"
+        shutil.copytree(font_dir, fonts_copy)
+        manifest = fonts_copy / "SHA256SUMS"
+        rewritten = []
+        flipped = False
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            fields = line.split()
+            if fields and not line.lstrip().startswith("#") and not flipped:
+                fields[0] = "0" * 64
+                line = "  ".join(fields)
+                flipped = True
+            rewritten.append(line)
+        manifest.write_text("\n".join(rewritten) + "\n", encoding="utf-8")
+        bad = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "build_all.py"),
+             "--data", str(ROOT / "data" / "attendees.csv"),
+             "--assets-dir", str(fonts_copy), "--out", str(tamper_root / "out"),
+             "--soffice", "none"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+        check("tampered font digest makes the build fail closed",
+              flipped and bad.returncode != 0 and "ASSETS FAILED" in (bad.stdout + bad.stderr),
+              "exit %d" % bad.returncode)
+    finally:
+        shutil.rmtree(tamper_root, ignore_errors=True)
 
     empty_dir = ROOT / "build" / "_empty_font_dir"
     empty_dir.mkdir(parents=True, exist_ok=True)

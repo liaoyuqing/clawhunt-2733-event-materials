@@ -1,23 +1,23 @@
-# SHA-256 manifest for the bundled Noto Sans SC faces.
-# Verify from the repository root with:
-#   sha256sum -c assets/fonts/SHA256SUMS          (Linux / macOS, GNU coreutils)
-#   Get-FileHash assets/fonts/*.ttf -Algorithm SHA256   (Windows PowerShell)
+# SHA-256 manifest for the bundled Noto Sans SC faces (trust anchor of the build).
+# Data format: <sha256>  <bytes>  <path>   (path relative to this directory, UTF-8)
 #
-# Upstream family: Noto Sans SC 2.04, Google / notofonts, SIL Open Font License 1.1.
+# Cross-platform check:
+#   python scripts/verify_assets.py                     -> ASSETS OK (2 files), exit 0
+# POSIX one-liner (GNU coreutils):
+#   awk '!/^#/ {print $1"  "$3}' assets/fonts/SHA256SUMS | sha256sum -c -
+# PowerShell:
+#   Get-Content assets/fonts/SHA256SUMS | Where-Object {$_ -notmatch '^#' -and $_.Trim()} | ForEach-Object { $f = $_ -split '\s+'; $h = (Get-FileHash "assets/fonts/$($f[2])" -Algorithm SHA256).Hash.ToLower(); if ($h -ne $f[0]) { "MISMATCH $($f[2])" } }
+#
+# Upstream: Noto Sans SC 2.04, Google / notofonts, SIL Open Font License 1.1.
 #   https://fonts.google.com/noto/specimen/Noto+Sans+SC
 #   https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004
-# The variable master used for the instances has SHA-256
-#   763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a  (NotoSansSC-VF.ttf, 17,773,244 bytes)
-# The two faces below are deterministic instances of that master:
+# Variable master NotoSansSC-VF.ttf: 17,773,244 bytes
+#   sha256 763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a
+# Rebuild the two instances + GBK subset from that master (must reproduce the
+# two digests below byte for byte):
 #   python scripts/bundle_fonts.py --source NotoSansSC-VF.ttf
-# which runs fontTools varLib.instancer at wght=400 / 700, then pyftsubset to the
-# GBK repertoire with --layout-features=* --name-IDs=* --drop-tables+=DSIG.
-# Re-running that command on the same master reproduces the two hashes below.
-# Fonts are licensed under SIL OFL 1.1; the licence text ships as assets/fonts/OFL.txt.
-#
-# Declared byte sizes (checked by scripts/selfcheck.py, format: # bytes <n> <file>):
-# bytes 7699512 NotoSansSC-Regular.ttf
-# bytes 7691816 NotoSansSC-Bold.ttf
-
-c7ba782152a9e49153f7da9098941d52559ee7f60988dd66fe55545eac459d29  NotoSansSC-Regular.ttf
-ecb19e08a7ca70c63ed3ca1de77388e390c0a94dda4f11aebb1e15ecac4c71ba  NotoSansSC-Bold.ttf
+# OFL.txt: 4,585 bytes sha256 d2447d33e6eef2c0f0700b347402b0bc169a61074d1489a612aec95ad57b5f05
+# Upstream Noto releases are not GPG-signed; trust rests on the pinned upstream
+# sha256, this local manifest and the fail-closed check in build_all.py / selfcheck.py.
+c7ba782152a9e49153f7da9098941d52559ee7f60988dd66fe55545eac459d29  7699512  NotoSansSC-Regular.ttf
+ecb19e08a7ca70c63ed3ca1de77388e390c0a94dda4f11aebb1e15ecac4c71ba  7691816  NotoSansSC-Bold.ttf

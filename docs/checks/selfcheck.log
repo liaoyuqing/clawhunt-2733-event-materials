@@ -58,9 +58,11 @@
 [ok] resident face is the bundled one  bundled / NotoSansSC-Regular.ttf
 [ok] bundled faces match the SHA256SUMS digests  NotoSansSC-Bold.ttf ecb19e08a7ca, NotoSansSC-Regular.ttf c7ba782152a9
 [ok] declared byte sizes match the files  NotoSansSC-Bold.ttf 7691816 B, NotoSansSC-Regular.ttf 7699512 B
-[ok] PROVENANCE.md names the upstream master and the rebuild step  PROVENANCE.md 2405 chars
+[ok] PROVENANCE.md names the upstream master and the rebuild step  PROVENANCE.md 3595 chars
+[ok] verify_assets.py passes on the shipped fonts  ASSETS OK (2 files)
+[ok] tampered font digest makes the build fail closed  exit 1
 [ok] empty FONT_DIR still resolves a face  bundled
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
 
-SELFCHECK OK (64 checks)
+SELFCHECK OK (66 checks)

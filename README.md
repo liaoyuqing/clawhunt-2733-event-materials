@@ -26,10 +26,34 @@ OFL 1.1，许可原文见 `assets/fonts/OFL.txt`），脚本按下面的顺序�
 `.pptx` 做交叉校验；没装时脚本打印 `[skip] libreoffice not found; pdf cross-check skipped`
 并自动改用 reportlab，构建不中断。
 
+## 克隆后第一步：核验资产
+
+仓库里唯一的二进制资产是 `assets/fonts/` 下两档 Noto Sans SC，克隆后先核验再构建：
+
+```bash
+python scripts/verify_assets.py     # ok Regular / ok Bold / ASSETS OK (2 files)，exit 0
+# 等价的 POSIX 一行（GNU coreutils），清单三列取第 1、3 列：
+awk '!/^#/ {print $1"  "$3}' assets/fonts/SHA256SUMS | sha256sum -c -
+```
+
+Windows PowerShell 等价写法：
+
+```powershell
+Get-Content assets/fonts/SHA256SUMS | Where-Object {$_ -notmatch '^#' -and $_.Trim()} | ForEach-Object {
+  $f = $_ -split '\s+'; $h = (Get-FileHash "assets/fonts/$($f[2])" -Algorithm SHA256).Hash.ToLower()
+  if ($h -ne $f[0]) { "MISMATCH $($f[2])" } }
+```
+
+`SHA256SUMS` 每行是 `<sha256>  <bytes>  <path>`，摘要与字节数两者都要对上；缺文件、改字节、换清单都会失败。
+这不是文档承诺：`build_all.py` 在画第一笔之前先跑同一套校验，失败即中止（`--skip-asset-verify` 仅供开发）；
+`selfcheck.py` 还有一项演练——在临时目录里把清单首行摘要改成 64 个 0，再跑 `build_all.py`，断言退出码非 0。
+上游 Noto 发布不提供 GPG 签名，因此信任链采用三重口径：上游 `NotoSansSC-VF.ttf` 的 SHA-256 固定、
+本地 `SHA256SUMS` 固定产物摘要与字节数、构建期强制校验（fail-closed）。
 ## 快速开始
 
 ```bash
 python -m pip install -r requirements.txt
+python scripts/verify_assets.py     # 先核验字体资产，失败即停
 python scripts/build_all.py --data data/attendees.csv --theme default
 python scripts/selfcheck.py
 ```
@@ -60,16 +84,16 @@ python scripts/build_all.py --data data/attendees.csv --theme default --pdf-back
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,768 B | `BUILD OK (59 lines logged)` | `docs/checks/build.log`（59 行，3,735 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 17,427 B | `SELFCHECK OK (64 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,265 B）|
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,667 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（60 行，3,763 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
+| `python scripts/selfcheck.py` | 19,204 B | `SELFCHECK OK (66 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,400 B）|
 
-`selfcheck.py` 的 64 项断言分七组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+`selfcheck.py` 的 66 项断言分八组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、纯 6 汉字与「6 汉字+间隔号」两例的宽都不越界、30 张席位卡无越界）、
 角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）、
 双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录本次 PDF 后端）、
-资产完整性（两档 ttf 的 SHA-256 与字节数和 `SHA256SUMS` 逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤）。
+资产完整性（`verify_assets.py` 通过并打印 `ASSETS OK (2 files)`、两档 ttf 的 SHA-256 与字节数同三列清单逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤、篡改清单后 `build_all.py` 必须 fail-closed）。
 
-其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 10,410 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
+其余脚本体量：`verify_assets.py` 3,031 B、`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 10,410 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
 
 AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，563,515 B）、
 `ac3-deck-nine-layouts-alt.png`（4,497×2,703，562,551 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,297 B，同一版式左右成对，左默认右换色），
@@ -79,14 +103,15 @@ AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/a
 
 仓库里唯一的二进制资产是 `assets/fonts/` 下两档 Noto Sans SC 字体，来源与完整性都可核验：
 
-- `assets/fonts/SHA256SUMS` 记录两档 ttf 的 SHA-256、字节数、上游可变主文件 `NotoSansSC-VF.ttf`
+- `assets/fonts/SHA256SUMS` 每行 `<sha256>  <bytes>  <path>`，另记录上游可变主文件 `NotoSansSC-VF.ttf`
   的 SHA-256（17,773,244 B）、上游发布页（Google Fonts Noto Sans SC 2.04 / notofonts Sans2.004）、
-  重建命令与 OFL 1.1 说明。校验：
+  重建命令与 OFL 1.1 说明。校验方式见上面「克隆后第一步」：`python scripts/verify_assets.py`，
+  或 `awk | sha256sum -c` 与 PowerShell `Get-FileHash` 两行等价写法。
 
-  ```bash
-  sha256sum -c assets/fonts/SHA256SUMS
-  # NotoSansSC-Regular.ttf: OK   (c7ba7821…, 7,699,512 B)
-  # NotoSansSC-Bold.ttf: OK      (ecb19e08…, 7,691,816 B)
+  ```text
+  ok NotoSansSC-Regular.ttf  7699512 bytes
+  ok NotoSansSC-Bold.ttf     7691816 bytes
+  ASSETS OK (2 files)
   ```
 
 - `assets/fonts/PROVENANCE.md` 写出实例化与子集化的确切参数（`wght=400/700`、`--unicodes` 取 GBK 码位、
@@ -94,9 +119,12 @@ AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/a
   `python scripts/bundle_fonts.py --source NotoSansSC-VF.ttf` 得到同样两档产物。
 - 字体随仓库分发是刻意的：客户机器通常没装 Noto Sans SC，依赖系统字体会让字号自适应与行宽在不同
   机器上漂移，内嵌后排版逐字节可复现；OFL 1.1 允许再分发，许可原文在 `assets/fonts/OFL.txt`。
-- `selfcheck.py` 的两处 `subprocess` 只用于在干净子进程里演练「字体缺失时退回内置 `STSong-Light`」。
-  两段脚本是文件内硬编码的字符串常量，不插值任何外部输入，以参数列表传参、不使用 `shell=True`，
-  唯一外部值是输出 PDF 的路径（`FALLBACK_OUT` 环境变量）。
+- 完整性是 fail-closed 的：`scripts/verify_assets.py` 读清单逐文件比对摘要与字节数，任何一项不符即 exit 1；
+  `build_all.py` 默认先调用它，校验失败就不开始构建（`--skip-asset-verify` 只给开发用）。
+- 威胁模型：字体只经 reportlab 与 fontTools 解析，不执行其中数据；PyMuPDF 只读本仓库生成的 PDF；
+  构建期没有网络下载、没有 shell 调用。`selfcheck.py` 的 `subprocess` 只用于演练「字体缺失时退回内置
+  `STSong-Light`」与「篡改清单后构建失败」，脚本是文件内硬编码字符串常量、参数列表传参、不使用
+  `shell=True`，唯一外部值是输出路径（`FALLBACK_OUT` 环境变量 / 临时目录）。
 ## 数据源
 
 | 文件 | 内容 |
@@ -133,7 +161,7 @@ cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两块面板对�
 cards/badges/  胸牌：90 x 120 mm，含 3 mm 出血版
 cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 项各一份
 cards/signage/ 指引台卡：A4 四款
-scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / build_all / selfcheck / bundle_fonts）
+scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / build_all / selfcheck / verify_assets / bundle_fonts）
 assets/fonts/  随仓库分发的 Noto Sans SC 两档字重 + OFL 许可原文 + SHA256SUMS 校验清单 + PROVENANCE 来源说明
 data/          参会者 CSV 与议程 JSON
 docs/evidence/ AC1–AC4 逐条证据图（PNG）

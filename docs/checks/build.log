@@ -1,7 +1,8 @@
-build_all start 2026-12-12T12:20:19
+build_all start 2026-12-12T12:37:19
 data: data/attendees.csv
 theme: default
 font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
+assets: verified (2 fonts)
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages

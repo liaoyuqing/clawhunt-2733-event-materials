@@ -32,6 +32,7 @@ import deck_pdf  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
 from theme import register_fonts  # noqa: E402
+from verify_assets import AssetError, verify as verify_assets  # noqa: E402
 
 SOFFICE_CANDIDATES = (
     Path("C:/Program Files/LibreOffice/program/soffice.exe"),
@@ -95,6 +96,10 @@ def main(argv=None):
                          "libreoffice converts the .pptx as a cross-check")
     ap.add_argument("--soffice", default="",
                     help="path to soffice, or 'none' to rehearse without LibreOffice")
+    ap.add_argument("--assets-dir", default=str(ROOT / "assets" / "fonts"),
+                    help="directory whose SHA256SUMS pins the bundled font files")
+    ap.add_argument("--skip-asset-verify", action="store_true",
+                    help="development only: skip the fail-closed font digest check")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -107,6 +112,19 @@ def main(argv=None):
     log(lines, "font: mode=%s regular=%s bold=%s" % (
         fonts["mode"], Path(fonts["regular_file"]).name or "-",
         Path(fonts["bold_file"]).name or "-"))
+
+    # fail closed before drawing anything: the fonts on disk must be the ones
+    # the manifest pins, so a swapped binary can never end up in a PDF
+    if args.skip_asset_verify:
+        log(lines, "assets: verification skipped (--skip-asset-verify)")
+    else:
+        try:
+            astats = verify_assets(args.assets_dir)
+        except AssetError as exc:
+            print("ASSETS FAILED")
+            print(str(exc))
+            return 1
+        log(lines, "assets: verified (%d fonts)" % astats["files"])
 
     attendees = load_attendees(args.data)
     log(lines, "attendees: %d rows, roles: %s" % (
