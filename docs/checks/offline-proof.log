@@ -1,21 +1,19 @@
 # offline proof, 2026-12-12, repository root, no network, no office suite,
-# no system font. python 3.11.9 / reportlab 4.3.0.
+# no system font. Two environments, same commit, same scripts:
+#   A. development venv: python 3.11.9, reportlab 4.3.0, PyMuPDF 1.26.5 (evidence
+#      PNGs refreshed as part of the run)
+#   B. clean venv with `pip install -r requirements.txt` only: python 3.11.9,
+#      reportlab 5.1.3, PyMuPDF deliberately absent (review default)
 # Files read: data/ and scripts/ only. No .ttf/.otf/.ttc is opened anywhere in
 # the chain: every PDF is set in reportlab's built-in CID face STSong-Light, so
 # the build parses no font binary and starts no external program.
 
-## the single build path (built-in CID face)
-$ python scripts/build_all.py --data data/attendees.csv
-build_all start 2026-12-12T15:45:01
-data: data/attendees.csv
-theme: default
+## A. with PyMuPDF
+$ python scripts/build_all.py --data data/attendees.csv --theme default
 font: builtin CID STSong-Light (no font file opened)
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
-seat cards (no bleed): 30 pages
 badges: 30 pages, trim [90.0, 120.0] mm
-badges (no bleed): 30 pages
-agenda source items: 10
 agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
 agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
 agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
@@ -27,23 +25,42 @@ deck pdf default: 9 pages on disk
 deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 deck pdf alt: 9 pages on disk
 deck colour sync: ok
+evidence render: PyMuPDF available
 evidence: ac1-badge-four-roles.png
-evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
-evidence: ac4 agenda sheets, agenda range 3..10
-evidence: font-check.png (builtin CID STSong-Light)
-evidence: signage-four-boards.png
-evidence: ac3-deck-nine-layouts-default.png
-evidence: ac3-deck-nine-layouts-alt.png
 evidence: ac3-deck-theme-comparison.png
 build_all done
-BUILD OK (60 lines logged)
-# exit=0
-# (the 30 per-name fit lines are in docs/checks/build.log, all fits=True)
+BUILD OK (61 lines logged)
+# exit=0, docs/checks/build.log 3,728 B / 61 lines
 
 $ python scripts/selfcheck.py
 # rebuilds every artifact in a temp dir, records the strings handed to the
 # canvas (the CID face has no ToUnicode map), then asserts geometry, page
 # counts, 30 names, four role labels, agenda rows 3..10, nine layouts in both
 # themes, the PPTX/PDF colour sync and the metrics digest.
-SELFCHECK OK (73 checks)
-# exit=0
+SELFCHECK OK (73 checks, skipped=0)
+# exit=0, docs/checks/selfcheck.log 5,234 B
+
+## B. clean venv, no PyMuPDF (review default)
+$ python scripts/build_all.py --data data/attendees.csv --theme default
+font: builtin CID STSong-Light (no font file opened)
+seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+badges: 30 pages, trim [90.0, 120.0] mm
+deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf default: 9 pages on disk
+deck colour sync: ok
+[skip] PyMuPDF not installed; render checks skipped
+[skip] evidence not rendered: ac1-badge-four-roles.png
+[skip] evidence not rendered: ac3-deck-theme-comparison.png
+build_all done
+BUILD OK (61 lines logged)
+# exit=0, docs/checks/build.log in that run 3,905 B / 61 lines
+# every PDF and PPTX is written; only the PNG evidence sheets are skipped,
+# which is why the committed PNGs stay in the repository.
+
+$ python scripts/selfcheck.py
+SELFCHECK OK (73 checks, skipped=1)
+# exit=0, docs/checks/selfcheck.log 5,261 B
+# the one skipped assertion is the cover-pixel comparison, which needs a
+# rasteriser; the cross-format recolour proof still runs and passes:
+$ python scripts/crosscheck_deck.py
+DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)

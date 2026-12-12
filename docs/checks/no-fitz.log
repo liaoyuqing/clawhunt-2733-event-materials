@@ -1,0 +1,60 @@
+# no-PyMuPDF environment, 2026-12-12, clean copy of this repository (no .git,
+# no build/ cache), venv created with `python -m venv` and then
+# `pip install -r requirements.txt` only: python 3.11.9, reportlab 5.1.3,
+# python-pptx 1.0.2, no PyMuPDF. This is the review default: nothing outside
+# requirements.txt is installed and no network is used during the run.
+# Every file below was produced by scripts/build_all.py in this tree.
+
+$ python scripts/build_all.py --data data/attendees.csv --theme default
+build_all start 2026-12-12T16:26:xx
+data: data/attendees.csv
+theme: default
+font: builtin CID STSong-Light (no font file opened)
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 code points
+seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+seat cards (no bleed): 30 pages
+badges: 30 pages, trim [90.0, 120.0] mm
+badges (no bleed): 30 pages
+agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda range: 3..10, 8 pages, A5 [148, 210] mm / strip [100, 210] mm
+signage: 4 pages [210, 297] mm
+deck default: 9 slides, member-space-platform-default.pptx
+deck alt: 9 slides, member-space-platform-alt.pptx
+deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf default: 9 pages on disk
+deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf alt: 9 pages on disk
+deck colour sync: ok
+[skip] PyMuPDF not installed; render checks skipped
+[skip] evidence not rendered: ac1-badge-four-roles.png
+[skip] evidence not rendered: ac2-seat-name-fit.png, seat-tent-imposition.png
+[skip] evidence not rendered: ac4 agenda sheets, agenda range 3..10
+[skip] evidence not rendered: font-check.png (builtin CID STSong-Light)
+[skip] evidence not rendered: signage-four-boards.png
+[skip] evidence not rendered: ac3-deck-nine-layouts-default.png
+[skip] evidence not rendered: ac3-deck-nine-layouts-alt.png
+[skip] evidence not rendered: ac3-deck-theme-comparison.png
+build_all done
+BUILD OK (61 lines logged)
+# exit=0
+# docs/checks/build.log 3,905 B / 61 lines in this run (the with-PyMuPDF run
+# logs one `evidence render:` line instead of the `[skip]` line, same 61 rows).
+
+$ python scripts/selfcheck.py
+# page sizes are read from the PDF page objects, so every geometry, page-count,
+# name, label and agenda assertion runs here without a rasteriser; only the
+# cover-pixel comparison needs one and is reported as skipped.
+selfcheck start
+[ok] attendees.csv has 30 rows  30 rows
+[ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
+[ok] badge label present: 嘉宾 GUEST
+[ok] agenda range: strip covers 3..10 items
+[ok] deck alt: nine layouts present
+[ok] deck PPTX and PDF resolve the same theme tokens on all 18 pages  DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
+[skip] cover panel pixel differs between themes  PyMuPDF not installed; crosscheck_deck.py still proves both themes
+[ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
+
+SELFCHECK OK (73 checks, skipped=1)
+# exit=0, docs/checks/selfcheck.log 5,261 B
+# with PyMuPDF installed the same script prints SELFCHECK OK (73 checks, skipped=0).

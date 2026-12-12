@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -37,14 +38,15 @@ def log(lines, msg):
     lines.append(msg)
 
 
+PAGE_BOX_RE = re.compile(rb"/MediaBox\s*\[")
+
+
 def _pdf_pages(path):
-    """Page count via PyMuPDF; -1 when the optional reader is absent."""
+    """Page count read from the page objects, so no optional reader is needed."""
     try:
-        import fitz
-    except ImportError:
+        return len(PAGE_BOX_RE.findall(Path(path).read_bytes()))
+    except OSError:
         return -1
-    with fitz.open(str(path)) as doc:
-        return doc.page_count
 
 
 def _safe_console() -> None:
@@ -165,10 +167,11 @@ def main(argv=None):
             import render as _render
         except ImportError:
             _render = None
-        if _render is None:
-            log(lines, "[skip] PyMuPDF not installed; evidence PNG skipped")
+        if _render is None or not _render.available():
+            log(lines, "[skip] PyMuPDF not installed; render checks skipped")
             rendering = False
         else:
+            log(lines, "evidence render: PyMuPDF available")
             render_page = _render.render_page
             contact_sheet = _render.contact_sheet
     if not rendering:

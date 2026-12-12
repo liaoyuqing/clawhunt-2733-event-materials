@@ -10,7 +10,7 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-kbo85lya
+[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-7k6c8l7_
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (builtin CID)
@@ -72,4 +72,4 @@
 [ok] metrics-proof.log records the same digest it printed  2171 B
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (73 checks)
+SELFCHECK OK (73 checks, skipped=0)

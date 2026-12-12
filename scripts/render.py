@@ -10,7 +10,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import fitz
+
+def _load_fitz():
+    """Import the optional rasteriser on demand; never at module import time."""
+    try:
+        import fitz
+        return fitz
+    except Exception:
+        return None
+
+
+def available():
+    """True when PyMuPDF can be imported, so callers can skip the evidence step."""
+    return _load_fitz() is not None
+
+
+def _missing():
+    print("[skip] PyMuPDF not installed; render checks skipped")
 
 
 def _rgb(hex_color, alpha=False):
@@ -20,6 +36,10 @@ def _rgb(hex_color, alpha=False):
 
 
 def render_page(pdf_path, page_index, out_path, dpi=150, clip=None):
+    fitz = _load_fitz()
+    if fitz is None:
+        _missing()
+        return None
     doc = fitz.open(str(pdf_path))
     page = doc[page_index]
     if clip:
@@ -34,6 +54,10 @@ def render_page(pdf_path, page_index, out_path, dpi=150, clip=None):
 
 
 def render_all(pdf_path, out_dir, prefix, dpi=150, limit=None):
+    fitz = _load_fitz()
+    if fitz is None:
+        _missing()
+        return []
     doc = fitz.open(str(pdf_path))
     made = []
     for i in range(len(doc)):
@@ -50,6 +74,9 @@ def render_all(pdf_path, out_dir, prefix, dpi=150, limit=None):
 
 def _image_size(path):
     """Pixel size of a PNG, read by MuPDF itself (no Pillow dependency)."""
+    fitz = _load_fitz()
+    if fitz is None:
+        return 1.0, 1.0
     pix = fitz.Pixmap(str(path))
     try:
         return float(pix.width), float(pix.height)
@@ -60,6 +87,10 @@ def _image_size(path):
 def contact_sheet(paths, out_path, cols=3, pad=24, bg="#F5EFE4", caption=None,
                   caption_size=26, scale=None):
     """Tile PNGs into one sheet with optional Chinese captions below each tile."""
+    fitz = _load_fitz()
+    if fitz is None:
+        _missing()
+        return None
     sizes = [_image_size(p) for p in paths]
     if scale:
         sizes = [(w * scale, h * scale) for w, h in sizes]
