@@ -111,6 +111,43 @@ def flat(text):
     return re.sub(r"\s+", "", text)
 
 
+FONT_SUFFIXES = (".ttf", ".otf", ".ttc")
+SKIP_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "env", ".tox", "site-packages",
+             "__pycache__", "build", "dist"}
+
+
+def repo_files():
+    """Files that belong to the repository, ignoring in-checkout virtualenvs.
+
+    With a git checkout the index is authoritative: a .venv created inside the
+    working tree is untracked, so its site-packages fonts are never "shipped".
+    Without .git (a downloaded tarball) the walk prunes the directories that a
+    virtualenv, a build cache or a tool installed into the tree would create.
+    """
+    if (ROOT / ".git").exists():
+        try:
+            out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],
+                                 capture_output=True, timeout=120)
+            if out.returncode == 0 and out.stdout:
+                names = out.stdout.decode("utf-8", "replace").split("\0")
+                return [ROOT / n for n in names if n]
+        except Exception:
+            pass
+    found = []
+    for path in ROOT.rglob("*"):
+        dirs = path.relative_to(ROOT).parts[:-1]
+        if any(d in SKIP_DIRS or d.startswith(".") for d in dirs):
+            continue
+        if path.is_file():
+            found.append(path)
+    return found
+
+
+def font_binaries():
+    return [p.relative_to(ROOT).as_posix() for p in repo_files()
+            if p.suffix.lower() in FONT_SUFFIXES]
+
+
 def _child_env() -> dict:
     """Children always speak UTF-8, whatever the console code page is."""
     env = dict(os.environ)
@@ -416,11 +453,32 @@ def main():
           str(manifest_doc.get("pdf", "")).startswith("reportlab"),
           "%s / files=%s" % (manifest_doc.get("pdf"), manifest_doc.get("fonts", {}).get("files")))
 
-    binaries = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")
-                if p.suffix.lower() in (".ttf", ".otf", ".ttc")
-                and "build" not in p.relative_to(ROOT).parts and ".git" not in p.parts]
+    binaries = font_binaries()
     check("the repository ships no font binary", not binaries,
-          "%d .ttf/.otf/.ttc files" % len(binaries))
+          "%d .ttf/.otf/.ttc files in %d repository files" % (len(binaries),
+                                                              len(repo_files())))
+
+    # reviewers commonly create the virtualenv inside the checkout; its
+    # site-packages fonts are not repository content and must not fail the scan
+    probe_root = ROOT / ".venv"
+    probe = probe_root / "Lib" / "site-packages" / "fake.ttf"
+    created_root = not probe_root.exists()
+    probe.parent.mkdir(parents=True, exist_ok=True)
+    probe.write_bytes(b"probe")
+    try:
+        seen_with_venv = font_binaries()
+    finally:
+        probe.unlink(missing_ok=True)
+        for folder in (probe.parent, probe.parent.parent):
+            try:
+                folder.rmdir()
+            except OSError:
+                pass
+        if created_root:
+            shutil.rmtree(probe_root, ignore_errors=True)
+    check("selfcheck ignores virtualenvs when counting font binaries",
+          not seen_with_venv,
+          "%d font binaries seen with .venv/Lib/site-packages/fake.ttf" % len(seen_with_venv))
     check("resident face is the built-in CID one",
           theme_pkg.family(False) == "STSong-Light" and
           theme_pkg.family(True) == "STSong-Light" and

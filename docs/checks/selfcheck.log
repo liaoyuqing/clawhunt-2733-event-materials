@@ -10,7 +10,7 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-7k6c8l7_
+[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-beu0bnvw
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (builtin CID)
@@ -61,7 +61,8 @@
 [ok] build log records the built-in face and no font file  font: builtin CID STSong-Light (no font file opened)
 [ok] build log records the reportlab slide backend  deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 [ok] build.json records fonts.files == 0 and a reportlab PDF  reportlab Nine-layout 16:9 deck as PDF, drawn by reportlab instead of LibreOffice. / files=0
-[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files
+[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in 92 repository files
+[ok] selfcheck ignores virtualenvs when counting font binaries  0 font binaries seen with .venv/Lib/site-packages/fake.ttf
 [ok] resident face is the built-in CID one  STSong-Light / builtin
 [ok] theme.font_file() refuses to name a font file
 [ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
@@ -72,4 +73,4 @@
 [ok] metrics-proof.log records the same digest it printed  2171 B
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (73 checks, skipped=0)
+SELFCHECK OK (74 checks, skipped=0)

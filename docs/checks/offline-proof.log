@@ -37,10 +37,10 @@ $ python scripts/selfcheck.py
 # canvas (the CID face has no ToUnicode map), then asserts geometry, page
 # counts, 30 names, four role labels, agenda rows 3..10, nine layouts in both
 # themes, the PPTX/PDF colour sync and the metrics digest.
-SELFCHECK OK (73 checks, skipped=0)
-# exit=0, docs/checks/selfcheck.log 5,234 B
+SELFCHECK OK (74 checks, skipped=0)
+# exit=0, docs/checks/selfcheck.log 5,381 B
 
-## B. clean venv, no PyMuPDF (review default)
+## B. clean venv created inside the checkout (.venv), no PyMuPDF (review default)
 $ python scripts/build_all.py --data data/attendees.csv --theme default
 font: builtin CID STSong-Light (no font file opened)
 seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
@@ -58,9 +58,9 @@ BUILD OK (61 lines logged)
 # which is why the committed PNGs stay in the repository.
 
 $ python scripts/selfcheck.py
-SELFCHECK OK (73 checks, skipped=1)
-# exit=0, docs/checks/selfcheck.log 5,261 B
-# the one skipped assertion is the cover-pixel comparison, which needs a
+SELFCHECK OK (74 checks, skipped=1)
+# exit=0, docs/checks/selfcheck.log 5,408 B
+# the self-check counts repository files only, so .venv site-packages fonts are
 # rasteriser; the cross-format recolour proof still runs and passes:
 $ python scripts/crosscheck_deck.py
 DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)

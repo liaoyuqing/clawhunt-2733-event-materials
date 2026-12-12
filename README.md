@@ -19,9 +19,13 @@ python -m pip install -r requirements.txt
 `build_all.py --no-render`（或 `SKIP_RENDER=1`）跳过取证渲染，PDF / PPTX 照常产出。
 干净 venv 只装 `requirements.txt` 时 `render.py` 也不会在 import 期失败：构建打印一行
 `[skip] PyMuPDF not installed; render checks skipped` 后照常写完所有 PDF / PPTX（日志仍是 61 行），
-`selfcheck.py` 只把唯一需要栅格化的封面像素比对记为 skip，末行 `SELFCHECK OK (73 checks, skipped=1)`；
-装了 PyMuPDF 时末行是 `SELFCHECK OK (73 checks, skipped=0)`。两种环境都退出 0，逐字输出见
+`selfcheck.py` 只把唯一需要栅格化的封面像素比对记为 skip，末行 `SELFCHECK OK (74 checks, skipped=1)`；
+装了 PyMuPDF 时末行是 `SELFCHECK OK (74 checks, skipped=0)`。两种环境都退出 0，逐字输出见
 `docs/checks/no-fitz.log` 与 `docs/checks/offline-proof.log`。
+虚拟环境可以建在仓库内（`.venv`）：`selfcheck.py` 只统计 git 跟踪文件（仓库没有 `.git` 时按剪枝遍历，排除
+`.venv`、`venv`、`env`、`.tox`、`site-packages`、`__pycache__`、`build`、`dist` 与所有点开头目录），
+所以 site-packages 里的字体不会被算成仓库产物；`docs/checks/no-fitz.log`（4,037 B）记录了仓库内 `.venv`
+与「无 `.git` 的 codeload 解包」两种跑法。
 
 ## 快速开始
 
@@ -34,7 +38,7 @@ python scripts/metrics_proof.py     # 纯离线的姓名适配与主题令牌摘
 
 `build_all.py` 一次性产出全部物料（PDF、PPTX、PNG 证据图）与生成日志，末行 `BUILD OK`；
 `selfcheck.py` 做尺寸、页数、版式、批量覆盖、换色、字体来源与跨格式一致性断言，
-末行 `SELFCHECK OK (73 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
+末行 `SELFCHECK OK (74 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。两种主题总会一起生成，`--theme` 决定本次以哪一版作为工作稿：
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
 ## 交付物与自检
@@ -42,26 +46,26 @@ python scripts/metrics_proof.py     # 纯离线的姓名适配与主题令牌摘
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
 | `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,070 B | `BUILD OK (61 lines logged)` | `docs/checks/build.log`（3,728 B）、`build.json`（1,733 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 23,983 B | `SELFCHECK OK (73 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（5,234 B）|
+| `python scripts/selfcheck.py` | 26,211 B | `SELFCHECK OK (74 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（5,381 B）|
 | `python scripts/crosscheck_deck.py` | 6,044 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
-`BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (73 checks, skipped=0)`。干净 venv 只装
-`requirements.txt` 时：`BUILD OK (61 lines logged)`、`SELFCHECK OK (73 checks, skipped=1)`，唯一跳过的是封面像素比对。
+`BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (74 checks, skipped=0)`。干净 venv 只装
+`requirements.txt` 时：`BUILD OK (61 lines logged)`、`SELFCHECK OK (74 checks, skipped=1)`，唯一跳过的是封面像素比对。
 两段都 exit 0，后者完整摘录在 `docs/checks/no-fitz.log`。
 `docs/checks/no-render.log`（1,958 B）是一次真实 `--no-render` 构建的完整输出：末行 `BUILD OK (61 lines logged)`，
 `# exit=0 png_files=0`，说明跳过 PyMuPDF 取证后 PDF 仍然齐全、只是没有 PNG；`selfcheck.py` 里另有一条断言在
 临时目录复跑同一路径（`exit 0, png=0, deck pdf=True`）。
 
-`selfcheck.py` 的 73 项断言分十一组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF
+`selfcheck.py` 的 74 项断言分十一组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF
 MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、姓名按 Unicode 码点 2–6、纯 6 与「6 码点含
 间隔号」两例宽度不越界、7 码点姓名必须被拒、30 张席位卡无越界）、角色（胸牌四类中英文字标签都在）、
 议程（3 项与 10 项页逐页时间槽数量 + `agenda-range-*.pdf` 每页项数恰为 3..10）、主题（封面同点像素两版不等（无 PyMuPDF 时记为 skip，跨格式颜色断言仍执行）、
 两版 PPTX 的 `accent1` 不同）、字体（仓库零 `.ttf/.otf/.ttc`、常驻面为 `STSong-Light`、`theme.font_file()` 必须抛错、
 `build.log` 记录「builtin CID / no font file opened」）、跨格式颜色一致（`DECK SYNC OK` 且日志两主题 `problems=0`）、
-文本覆盖（在临时目录重建全部产物并记录每一次 drawString，断言 30/30 姓名、四类标签、64 个 `.pptx` 段落全部落到 PDF）、
+仓库文件统计（字体二进制只数 git 跟踪文件，仓库内 `.venv`／`.tox` 等被排除）、文本覆盖（在临时目录重建全部产物并记录每一次 drawString，断言 30/30 姓名、四类标签、64 个 `.pptx` 段落全部落到 PDF）、
 离线证明（`metrics_proof.py` 两次 sha256 相同、日志记录同一摘要）、`--no-render` 路径。
 
 其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,460 B、`batch.py` 11,923 B、`agenda.py` 8,537 B、
