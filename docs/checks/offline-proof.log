@@ -45,3 +45,11 @@ DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
 $ python scripts/metrics_proof.py
 METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)
 # exit=0; repeated run prints the identical digest
+
+## C. single file, empty directory, no repository, no network
+$ python -m pip install reportlab
+$ python selfcontained.py out
+SELF-CONTAINED OK (cards=30, agenda=1, signage=3)
+# exit=0; the script asserts 30 seat-card pages, 1 A5 agenda page, 3 A4 signage pages
+# and that every embedded name has 2-6 visible characters. The same block is
+# inlined verbatim in the submission body, so no clone is needed.
