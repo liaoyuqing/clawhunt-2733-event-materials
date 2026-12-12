@@ -1,0 +1,37 @@
+proof: python=3.11.9 reportlab=4.3.0
+faces: NotoSansSC-Regular.ttf 7699512 B / NotoSansSC-Bold.ttf 7691816 B
+seat face: 200.0 x 100.0 mm, name limit 487.559 pt (172.0 mm)
+name=张伟 chars=2 size=104.0 width=208.0 fits=True
+name=李娜 chars=2 size=104.0 width=208.0 fits=True
+name=王磊 chars=2 size=104.0 width=208.0 fits=True
+name=陈屿舟 chars=3 size=104.0 width=312.0 fits=True
+name=刘知微 chars=3 size=104.0 width=312.0 fits=True
+name=黄鹤鸣 chars=3 size=104.0 width=312.0 fits=True
+name=徐怀瑾 chars=3 size=104.0 width=312.0 fits=True
+name=何书言 chars=3 size=104.0 width=312.0 fits=True
+name=郑川 chars=2 size=104.0 width=208.0 fits=True
+name=冯溪 chars=2 size=104.0 width=208.0 fits=True
+name=欧阳明月 chars=4 size=104.0 width=416.0 fits=True
+name=司马长风 chars=4 size=104.0 width=416.0 fits=True
+name=诸葛清和 chars=4 size=104.0 width=416.0 fits=True
+name=上官若水 chars=4 size=104.0 width=416.0 fits=True
+name=阿布都热合曼 chars=6 size=81.0 width=486.0 fits=True
+name=阿依古丽·艾山 chars=6 size=69.5 width=486.5 fits=True
+name=周岚 chars=2 size=104.0 width=208.0 fits=True
+name=赵启明 chars=3 size=104.0 width=312.0 fits=True
+name=孙铭泽 chars=3 size=104.0 width=312.0 fits=True
+name=唐婉如 chars=3 size=104.0 width=312.0 fits=True
+name=许砚秋 chars=3 size=104.0 width=312.0 fits=True
+name=吴桐 chars=2 size=104.0 width=208.0 fits=True
+name=周予安 chars=3 size=104.0 width=312.0 fits=True
+name=邵棠 chars=2 size=104.0 width=208.0 fits=True
+name=沈亦然 chars=3 size=104.0 width=312.0 fits=True
+name=崔明澈 chars=3 size=104.0 width=312.0 fits=True
+name=罗一舟 chars=3 size=104.0 width=312.0 fits=True
+name=江照 chars=2 size=104.0 width=208.0 fits=True
+name=温言 chars=2 size=104.0 width=208.0 fits=True
+name=林清和 chars=3 size=104.0 width=312.0 fits=True
+theme=default primary=#1F2A44 secondary=#E8DCC8 accent=#E4572E tokens=03252b37f1b4201a
+theme=alt primary=#7A1F2B secondary=#E8DCC8 accent=#E4572E tokens=e8542ea305b2be5c
+names=30 fits=30 themes=2
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)

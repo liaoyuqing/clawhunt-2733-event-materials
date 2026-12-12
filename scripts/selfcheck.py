@@ -74,7 +74,17 @@ def flat(text):
     return re.sub(r"\s+", "", text)
 
 
+def _safe_console() -> None:
+    """Keep printing when a legacy console cannot encode a CJK or symbol glyph."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:
+            pass
+
+
 def main():
+    _safe_console()
     print("selfcheck start")
     data = ROOT / "data" / "attendees.csv"
     rows = list(csv.DictReader(data.read_text(encoding="utf-8-sig").splitlines()))
@@ -379,6 +389,42 @@ def main():
     fb_sizes, fb_text = pdf_pages(fallback_pdf)
     check("builtin fallback still draws Chinese text", "会员空间平台" in flat(fb_text),
           "%s mm" % (fb_sizes[0],))
+
+    # offline proof of the AC2/AC3 numbers: standard library + reportlab only, so a
+    # reviewer can reproduce the digest without LibreOffice, system fonts or network
+    mp = subprocess.run([sys.executable, str(ROOT / "scripts" / "metrics_proof.py")],
+                        cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+    mp_tail = ((mp.stdout or "").strip().splitlines() or [""])[-1]
+    check("offline metrics proof passes (no LibreOffice, no system font, no network)",
+          mp.returncode == 0 and mp_tail.startswith(
+              "METRICS PROOF OK (names=30, fits=30, themes=2, sha256="), mp_tail[-96:])
+    mp2 = subprocess.run([sys.executable, str(ROOT / "scripts" / "metrics_proof.py")],
+                         cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+    mp2_tail = ((mp2.stdout or "").strip().splitlines() or [""])[-1]
+    check("metrics proof is deterministic (identical sha256 on a second run)",
+          mp2.returncode == 0 and mp_tail == mp2_tail, mp_tail[-24:])
+    proof_log = ROOT / "docs" / "checks" / "metrics-proof.log"
+    check("metrics-proof.log records the same digest it printed",
+          proof_log.exists() and mp_tail in proof_log.read_text(encoding="utf-8"),
+          "%d B" % proof_log.stat().st_size if proof_log.exists() else "missing")
+
+    # PyMuPDF is optional and evidence only: with rendering switched off the build
+    # must still emit every PDF and simply leave the PNG sheets out
+    nr_root = Path(tempfile.mkdtemp(prefix="2733-norender-"))
+    try:
+        nr = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "build_all.py"),
+             "--data", str(ROOT / "data" / "attendees.csv"),
+             "--out", str(nr_root), "--soffice", "none", "--no-render"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+        nr_png = list(nr_root.rglob("*.png"))
+        nr_pdf = (nr_root / "deck" / "member-space-platform-default.pdf").exists()
+        check("--no-render build keeps the PDFs and skips every PNG sheet",
+              nr.returncode == 0 and "BUILD OK" in (nr.stdout or "")
+              and not nr_png and nr_pdf,
+              "exit %d, png=%d, deck pdf=%s" % (nr.returncode, len(nr_png), nr_pdf))
+    finally:
+        shutil.rmtree(nr_root, ignore_errors=True)
 
     log_path = ROOT / "docs" / "checks" / "selfcheck.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)

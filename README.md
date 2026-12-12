@@ -8,7 +8,11 @@
 
 ## 环境要求
 
-Python 3.9+ 与 `requirements.txt` 中的四个库即可。**不需要系统安装任何中文字体**：
+Python 3.9+ 与 `requirements.txt` 中的 `python-pptx`、`reportlab`、`fonttools` 即可生成全部物料。
+`Pillow` 与 `PyMuPDF` 在清单里标为 optional：它们只被 `scripts/render.py` 用来把已生成的 PDF
+渲成 PNG 证据图，交付物生成链路（`python-pptx` + `reportlab`）从不 import 它们；
+`build_all.py --no-render`（或环境变量 `SKIP_RENDER=1`）会跳过取证渲染，PDF / PPTX 照常产出。
+**不需要系统安装任何中文字体**：
 Noto Sans SC 的两档字重随仓库分发在 `assets/fonts/`（各 7.3 MB，GBK 字符集，
 OFL 1.1，许可原文见 `assets/fonts/OFL.txt`），脚本按下面的顺序确定性地取字：
 
@@ -55,6 +59,7 @@ Get-Content assets/fonts/SHA256SUMS | Where-Object {$_ -notmatch '^#' -and $_.Tr
 python -m pip install -r requirements.txt
 python scripts/verify_assets.py     # 先核验字体资产，失败即停
 python scripts/build_all.py --data data/attendees.csv --theme default
+python scripts/metrics_proof.py     # 离线复算字号与主题摘要（可跳过）
 python scripts/selfcheck.py
 ```
 
@@ -84,18 +89,24 @@ python scripts/build_all.py --data data/attendees.csv --theme default --pdf-back
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 14,667 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（60 行，3,759 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 19,204 B | `SELFCHECK OK (66 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,400 B）|
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 15,980 B | `BUILD OK (60 lines logged)` | `docs/checks/build.log`（60 行，3,763 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
+| `python scripts/selfcheck.py` | 21,797 B | `SELFCHECK OK (70 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,838 B）|
+| `python scripts/metrics_proof.py` | 5,135 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=bf6c48d9…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,204 B）|
 
-`docs/checks/offline-proof.log`（728 B）把三条自证命令的逐字输出存成一份：`verify_assets.py` → `ASSETS OK (2 files)`、两次 `build_all.py --soffice none` → `BUILD OK (60 lines logged)`、`selfcheck.py` → `SELFCHECK OK (66 checks)`；三条都不需要 LibreOffice、不需要系统字体、不需要网络。
+`docs/checks/offline-proof.log`（1,186 B）把四条自证命令的逐字输出存成一份：`verify_assets.py` → `ASSETS OK (2 files)`、`build_all.py --soffice none` → `BUILD OK (60 lines logged)`、`metrics_proof.py` → `METRICS PROOF OK (…)`、`selfcheck.py` → `SELFCHECK OK (70 checks)`；全部 exit 0，都不需要 LibreOffice、不需要系统字体、不需要网络。
 
-`selfcheck.py` 的 66 项断言分八组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+`docs/checks/no-render.log`（1,687 B）是一次真实 `--no-render` 构建的完整输出：末行 `BUILD OK (61 lines logged)`，
+随后一行 `# exit=0 png_files=0`，说明跳过 PyMuPDF 取证后 PDF 仍然齐全、只是没有 PNG。
+`selfcheck.py` 里也有一条断言在临时目录复跑同一路径（`exit 0, png=0, deck pdf=True`）。
+
+`selfcheck.py` 的 70 项断言分九组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、纯 6 汉字与「6 汉字+间隔号」两例的宽都不越界、30 张席位卡无越界）、
 角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）、
 双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录本次 PDF 后端）、
-资产完整性（`verify_assets.py` 通过并打印 `ASSETS OK (2 files)`、两档 ttf 的 SHA-256 与字节数同三列清单逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤、篡改清单后 `build_all.py` 必须 fail-closed）。
+资产完整性（`verify_assets.py` 通过并打印 `ASSETS OK (2 files)`、两档 ttf 的 SHA-256 与字节数同三列清单逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤、篡改清单后 `build_all.py` 必须 fail-closed）、
+离线证明（`metrics_proof.py` 通过且两次运行 sha256 完全相同、日志里记录同一摘要、`--no-render` 构建仍有 PDF 且 PNG 数为 0）。
 
-其余脚本体量：`verify_assets.py` 3,031 B、`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 10,410 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
+其余脚本体量：`verify_assets.py` 3,031 B、`metrics_proof.py` 5,135 B、`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 10,410 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
 
 AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，563,515 B）、
 `ac3-deck-nine-layouts-alt.png`（4,497×2,703，562,551 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,297 B，同一版式左右成对，左默认右换色），
@@ -123,7 +134,9 @@ AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/a
   机器上漂移，内嵌后排版逐字节可复现；OFL 1.1 允许再分发，许可原文在 `assets/fonts/OFL.txt`。
 - 完整性是 fail-closed 的：`scripts/verify_assets.py` 读清单逐文件比对摘要与字节数，任何一项不符即 exit 1；
   `build_all.py` 默认先调用它，校验失败就不开始构建（`--skip-asset-verify` 只给开发用）。
-- 威胁模型：字体只经 reportlab 与 fontTools 解析，不执行其中数据；PyMuPDF 只读本仓库生成的 PDF；
+- 威胁模型：字体只经 reportlab 与 fontTools 解析，不执行其中数据；生成链路不打开任何 PDF，
+  PyMuPDF（可选）只在取证渲染时读本仓库自己生成的 PDF，且只做像素栅格化——不执行其中内嵌的
+  JavaScript 或动作（PyMuPDF 打开页面时不运行动作），仓库里也没有 `eval` / `exec`；
   构建期没有网络下载、没有 shell 调用。`selfcheck.py` 的 `subprocess` 只用于演练「字体缺失时退回内置
   `STSong-Light`」与「篡改清单后构建失败」，脚本是文件内硬编码字符串常量、参数列表传参、不使用
   `shell=True`，唯一外部值是输出路径（`FALLBACK_OUT` 环境变量 / 临时目录）。
@@ -163,11 +176,11 @@ cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两块面板对�
 cards/badges/  胸牌：90 x 120 mm，含 3 mm 出血版
 cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 项各一份
 cards/signage/ 指引台卡：A4 四款
-scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / build_all / selfcheck / verify_assets / bundle_fonts）
+scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / build_all / selfcheck / metrics_proof / verify_assets / bundle_fonts / render）
 assets/fonts/  随仓库分发的 Noto Sans SC 两档字重 + OFL 许可原文 + SHA256SUMS 校验清单 + PROVENANCE 来源说明
 data/          参会者 CSV 与议程 JSON
 docs/evidence/ AC1–AC4 逐条证据图（PNG）
-docs/checks/   生成日志与自检日志
+docs/checks/   生成日志、自检日志、离线证明与 --no-render 构建日志
 ```
 
 ## 印刷说明

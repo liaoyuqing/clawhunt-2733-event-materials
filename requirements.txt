@@ -1,6 +1,10 @@
+# generation chain: python-pptx (decks) + reportlab (PDFs) + fonttools (font bundling)
 python-pptx>=1.0
 reportlab>=4.0
-PyMuPDF>=1.24
-Pillow>=10.0
-# no font package is needed: the two Noto Sans SC faces ship in assets/fonts/
 fonttools>=4.40
+# optional, evidence only: both packages are imported by scripts/render.py to turn
+# already-built PDFs into PNG contact sheets. Nothing in the build imports them;
+# `build_all.py --no-render` (or SKIP_RENDER=1) skips the evidence step entirely.
+Pillow>=10.0
+PyMuPDF>=1.24
+# no font package is needed: the two Noto Sans SC faces ship in assets/fonts/

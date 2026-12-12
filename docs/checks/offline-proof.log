@@ -1,21 +1,33 @@
-﻿# Offline self-proof for the 2733 delivery: three commands, their last lines.
-# Run from the repository root; no LibreOffice, no system font, no network.
-# generated 2026-12-12T12:59:46
+# Real output of three commands plus the metrics proof, captured on a machine with
+# no LibreOffice, no system CJK font and no network access. Run from the repo root.
+# Every block is followed by its exit code; expect exit=0 for all four.
 
 $ python scripts/verify_assets.py
 ok NotoSansSC-Regular.ttf  7699512 bytes
 ok NotoSansSC-Bold.ttf  7691816 bytes
 ASSETS OK (2 files)
+# exit=0
 
 $ python scripts/build_all.py --data data/attendees.csv --theme default --soffice none
+build_all start 2026-12-12T13:40:45
+data: data/attendees.csv
+... (27 lines) ...
 build_all done
 BUILD OK (60 lines logged)
+# exit=0
 
-$ python scripts/build_all.py --data data/attendees.csv --theme alt --soffice none
-build_all done
-BUILD OK (60 lines logged)
+$ python scripts/metrics_proof.py
+proof: python=3.11.9 reportlab=4.3.0
+faces: NotoSansSC-Regular.ttf 7699512 B / NotoSansSC-Bold.ttf 7691816 B
+... (33 lines) ...
+names=30 fits=30 themes=2
+METRICS PROOF OK (names=30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)
+# exit=0
 
 $ python scripts/selfcheck.py
-SELFCHECK OK (66 checks)
-
-# expected: ASSETS OK (2 files) / BUILD OK (60 lines logged) x2 / SELFCHECK OK (66 checks)
+selfcheck start
+[ok] attendees.csv has 30 rows  30 rows
+... (68 lines) ...
+[ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
+SELFCHECK OK (70 checks)
+# exit=0

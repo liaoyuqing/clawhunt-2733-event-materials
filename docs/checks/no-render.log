@@ -1,0 +1,34 @@
+﻿# real output of: python scripts/build_all.py --out build/_norender --soffice none --no-render
+build_all start 2026-12-12T13:36:44
+data: data/attendees.csv
+theme: default
+font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
+assets: verified (2 fonts)
+attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
+seat cards: 30 pages, trim [200.0, 200.0] mm, bleed 3.0 mm
+seat cards (no bleed): 30 pages
+badges: 30 pages, trim [90.0, 120.0] mm
+badges (no bleed): 30 pages
+agenda source items: 10
+agenda  3 items: A5 [148, 210] mm / strip [100, 210] mm
+agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
+signage: 4 pages [210, 297] mm
+deck default: 9 slides, build\_norender\deck\member-space-platform-default.pptx
+deck alt: 9 slides, build\_norender\deck\member-space-platform-alt.pptx
+pdf backend: reportlab (soffice=absent)
+deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf default: 9 pages
+deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf alt: 9 pages
+[skip] evidence render disabled (--no-render / SKIP_RENDER=1)
+[skip] evidence not rendered: ac1-badge-four-roles.png
+[skip] evidence not rendered: ac2-seat-name-fit.png, seat-tent-imposition.png
+[skip] evidence not rendered: ac4 agenda sheets
+[skip] evidence not rendered: font-check.png (bundled)
+[skip] evidence not rendered: signage-four-boards.png
+[skip] evidence not rendered: ac3-deck-nine-layouts-default.png
+[skip] evidence not rendered: ac3-deck-nine-layouts-alt.png
+[skip] evidence not rendered: ac3-deck-theme-comparison.png
+build_all done
+BUILD OK (61 lines logged)
+# exit=0 png_files=0

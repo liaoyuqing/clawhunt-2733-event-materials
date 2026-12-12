@@ -64,5 +64,9 @@
 [ok] empty FONT_DIR still resolves a face  bundled
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
+[ok] offline metrics proof passes (no LibreOffice, no system font, no network)  =30, fits=30, themes=2, sha256=bf6c48d93739fceec641c9176209d2cac1901d315f5b8adc6c22a7ec527963a6)
+[ok] metrics proof is deterministic (identical sha256 on a second run)  f5b8adc6c22a7ec527963a6)
+[ok] metrics-proof.log records the same digest it printed  2204 B
+[ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (66 checks)
+SELFCHECK OK (70 checks)

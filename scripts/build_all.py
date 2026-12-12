@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import render  # noqa: E402
 from agenda import build_agenda_a5, build_agenda_strip, load_items  # noqa: E402
 from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
 import deck_pdf  # noqa: E402
@@ -85,7 +85,17 @@ def _pdf_pages(path):
         return doc.page_count
 
 
+def _safe_console() -> None:
+    """Keep printing when a legacy console cannot encode a CJK or symbol glyph."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None):
+    _safe_console()
     ap = argparse.ArgumentParser(description="build all event materials")
     ap.add_argument("--data", default=str(ROOT / "data" / "attendees.csv"))
     ap.add_argument("--theme", default="default", choices=["default", "alt"])
@@ -100,6 +110,9 @@ def main(argv=None):
                     help="directory whose SHA256SUMS pins the bundled font files")
     ap.add_argument("--skip-asset-verify", action="store_true",
                     help="development only: skip the fail-closed font digest check")
+    ap.add_argument("--no-render", action="store_true",
+                    help="skip the PNG evidence sheets (PyMuPDF is an optional, "
+                         "evidence-only dependency; SKIP_RENDER=1 does the same)")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -198,6 +211,33 @@ def main(argv=None):
         log(lines, "deck pdf %s: %d pages" % (theme, _pdf_pages(pdf)))
 
     # 6. evidence renders
+    # PNGs are proof artifacts, never inputs: PyMuPDF is imported here and only
+    # here, and the whole block can be skipped with --no-render / SKIP_RENDER=1.
+    # Without PyMuPDF the build still succeeds and simply records the skip.
+    rendering = not (bool(args.no_render) or os.environ.get("SKIP_RENDER") == "1")
+    if not rendering:
+        log(lines, "[skip] evidence render disabled (--no-render / SKIP_RENDER=1)")
+    else:
+        try:
+            import render as _render
+        except ImportError:
+            _render = None
+        if _render is None:
+            log(lines, "[skip] PyMuPDF not installed; evidence PNG skipped")
+            rendering = False
+        else:
+            render_page = _render.render_page
+            contact_sheet = _render.contact_sheet
+    if not rendering:
+        def render_page(*args, **kwargs):
+            return None
+
+        def contact_sheet(*args, **kwargs):
+            return None
+
+    def ev_log(msg):
+        log(lines, ("evidence: " if rendering else "[skip] evidence not rendered: ") + msg)
+
     by_role = {}
     for a in attendees:
         by_role.setdefault(a.role, a)
@@ -211,11 +251,11 @@ def main(argv=None):
     for order, role in enumerate(("guest", "member", "staff", "media")):
         idx = attendees.index(by_role[role])
         p = ev / ("badge-%s.png" % role)
-        render.render_page(badges_dir / "badges-30-bleed.pdf", idx, p, dpi=160)
+        render_page(badges_dir / "badges-30-bleed.pdf", idx, p, dpi=160)
         shots.append(str(p))
-    render.contact_sheet(shots, ev / "ac1-badge-four-roles.png", cols=4,
+    contact_sheet(shots, ev / "ac1-badge-four-roles.png", cols=4,
                          caption="AC1 胸牌四类：颜色条 + 文字标签（图形符号辅助）")
-    log(lines, "evidence: ac1-badge-four-roles.png")
+    ev_log("ac1-badge-four-roles.png")
 
     from theme import name_length as _nchars
     short = next(i for i, a in enumerate(attendees) if _nchars(a.name) == 2)
@@ -226,45 +266,45 @@ def main(argv=None):
     p1 = ev / "seat-2chars.png"
     p2 = ev / "seat-6chars.png"
     p3 = ev / "seat-6chars-dotted.png"
-    render.render_page(venue / "seat-cards-30-bleed.pdf", short, p1, dpi=150)
-    render.render_page(venue / "seat-cards-30-bleed.pdf", long_, p2, dpi=150)
-    render.render_page(venue / "seat-cards-30-bleed.pdf", dotted, p3, dpi=150)
-    render.contact_sheet([str(p1), str(p2), str(p3)], ev / "ac2-seat-name-fit.png", cols=3,
+    render_page(venue / "seat-cards-30-bleed.pdf", short, p1, dpi=150)
+    render_page(venue / "seat-cards-30-bleed.pdf", long_, p2, dpi=150)
+    render_page(venue / "seat-cards-30-bleed.pdf", dotted, p3, dpi=150)
+    contact_sheet([str(p1), str(p2), str(p3)], ev / "ac2-seat-name-fit.png", cols=3,
                          caption=["2 字姓名：%s" % attendees[short].name,
                                   "6 汉字姓名：%s" % attendees[long_].name,
                                   "6 汉字+间隔号：%s" % attendees[dotted].name],
                          caption_size=30)
     # the tent sheet carries the second face rotated 180 degrees for the fold
     imp = ev / "seat-tent-imposition.png"
-    render.render_page(venue / "seat-cards-30-bleed.pdf", short, imp, dpi=120)
-    log(lines, "evidence: ac2-seat-name-fit.png, seat-tent-imposition.png")
+    render_page(venue / "seat-cards-30-bleed.pdf", short, imp, dpi=120)
+    ev_log("ac2-seat-name-fit.png, seat-tent-imposition.png")
 
     a5_3 = ev / "agenda-a5-3.png"
     a5_10 = ev / "agenda-a5-10.png"
     st_3 = ev / "agenda-strip-3.png"
     st_10 = ev / "agenda-strip-10.png"
-    render.render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, a5_3, dpi=150)
-    render.render_page(agenda_dir / "agenda-a5-10-items.pdf", 0, a5_10, dpi=150)
-    render.render_page(agenda_dir / "agenda-strip-3-items.pdf", 0, st_3, dpi=150)
-    render.render_page(agenda_dir / "agenda-strip-10-items.pdf", 0, st_10, dpi=150)
-    render.contact_sheet([str(a5_3), str(a5_10)], ev / "ac4-agenda-a5-3-and-10.png",
+    render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, a5_3, dpi=150)
+    render_page(agenda_dir / "agenda-a5-10-items.pdf", 0, a5_10, dpi=150)
+    render_page(agenda_dir / "agenda-strip-3-items.pdf", 0, st_3, dpi=150)
+    render_page(agenda_dir / "agenda-strip-10-items.pdf", 0, st_10, dpi=150)
+    contact_sheet([str(a5_3), str(a5_10)], ev / "ac4-agenda-a5-3-and-10.png",
                          cols=2, caption="AC4 议程单 A5：3 项与 10 项")
-    render.contact_sheet([str(st_3), str(st_10)], ev / "ac4-agenda-strip-3-and-10.png",
+    contact_sheet([str(st_3), str(st_10)], ev / "ac4-agenda-strip-3-and-10.png",
                          cols=2, caption="AC4 议程单 100x210 长条：3 项与 10 项")
-    log(lines, "evidence: ac4 agenda sheets")
+    ev_log("ac4 agenda sheets")
 
     # font proof: the Chinese in the exported PDFs is set with the bundled face
     proof = ev / "font-check.png"
-    render.render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, proof, dpi=200,
+    render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, proof, dpi=200,
                        clip=(0, 0, 420, 250))
-    log(lines, "evidence: font-check.png (%s)" % fonts["mode"])
+    ev_log("font-check.png (%s)" % fonts["mode"])
 
     sign_shots = [str(ev / ("signage-%d.png" % i)) for i in range(len(SIGNAGE_CARDS))]
     for i, path in enumerate(sign_shots):
-        render.render_page(sign_dir / "signage-a4.pdf", i, path, dpi=110)
-    render.contact_sheet(sign_shots, ev / "signage-four-boards.png", cols=4,
+        render_page(sign_dir / "signage-a4.pdf", i, path, dpi=110)
+    contact_sheet(sign_shots, ev / "signage-four-boards.png", cols=4,
                          caption="现场指引台卡 A4 四款")
-    log(lines, "evidence: signage-four-boards.png")
+    ev_log("signage-four-boards.png")
 
     # 7. nine layouts x two themes
     theme_shots = {}
@@ -272,21 +312,21 @@ def main(argv=None):
         paths = []
         for i in range(len(LAYOUTS)):
             p = ev / ("deck-%s-%02d.png" % (theme, i + 1))
-            render.render_page(pdf, i, p, dpi=110)
+            render_page(pdf, i, p, dpi=110)
             paths.append(str(p))
         theme_shots[theme] = paths
-        render.contact_sheet(paths, ev / ("ac3-deck-nine-layouts-%s.png" % theme),
+        contact_sheet(paths, ev / ("ac3-deck-nine-layouts-%s.png" % theme),
                              cols=3, caption="AC3 九种版式 · %s 主题" %
                              ("默认 #1F2A44" if theme == "default" else "换色 #7A1F2B"))
-        log(lines, "evidence: ac3-deck-nine-layouts-%s.png" % theme)
+        ev_log("ac3-deck-nine-layouts-%s.png" % theme)
     names = [name for name, _ in LAYOUTS]
     pairs = []
     for i, name in enumerate(names):
         pairs.append([theme_shots["default"][i], theme_shots["alt"][i]])
-    render.contact_sheet([p for pair in pairs for p in pair],
+    contact_sheet([p for pair in pairs for p in pair],
                          ev / "ac3-deck-theme-comparison.png", cols=2,
                          caption="AC3 同一版式两种主题：左 默认 / 右 换色")
-    log(lines, "evidence: ac3-deck-theme-comparison.png")
+    ev_log("ac3-deck-theme-comparison.png")
 
     def pp(p):
         """Repository-relative path so the manifest is portable between machines."""
