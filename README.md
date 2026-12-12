@@ -60,11 +60,11 @@ python scripts/build_all.py --data data/attendees.csv --theme default --pdf-back
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,397 B | `BUILD OK (59 lines logged)` | `docs/checks/build.log`（59 行，3,734 B）、`docs/checks/build.json`（1,409 B，路径均为仓库相对路径）|
-| `python scripts/selfcheck.py` | 16,318 B | `SELFCHECK OK (60 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,941 B）|
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,768 B | `BUILD OK (59 lines logged)` | `docs/checks/build.log`（59 行，3,735 B）、`docs/checks/build.json`（1,539 B，路径均为仓库相对路径）|
+| `python scripts/selfcheck.py` | 17,427 B | `SELFCHECK OK (64 checks)`，退出码 0 | `docs/checks/selfcheck.log`（4,265 B）|
 
-`selfcheck.py` 的 60 项断言分七组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
-版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、30 张席位卡无越界）、
+`selfcheck.py` 的 64 项断言分七组：几何（席位卡两块 200×100 面板、展开 200×200、四边出血 206×206 并与 PDF MediaBox 对照，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、纯 6 汉字与「6 汉字+间隔号」两例的宽都不越界、30 张席位卡无越界）、
 角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）、
 双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录本次 PDF 后端）、
 资产完整性（两档 ttf 的 SHA-256 与字节数和 `SHA256SUMS` 逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤）。
@@ -104,8 +104,11 @@ AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/a
 | `data/attendees.csv` | 30 位虚构参会者，列为 `attendee_id,name,company,role,title,table,seat,checkin_code`；`role` 取 `guest` / `member` / `staff` / `media` |
 | `data/agenda.json` | 10 项议程（时间、标题、讲者），议程单按 `--items` 截取前 N 项 |
 
-姓名支持 2–6 字（含 `·` 分隔的少数民族姓名，计字时不计 `·`）。席位卡姓名上限 172 mm、
-初始 104 pt，按 0.5 pt 步进自动降字号，直到整行宽度落入版面；胸牌姓名同一套逻辑，上限 36 pt。
+姓名支持 2–6 字。字数按汉字个数计，间隔号 `·` 不计入 2–6 的上限，但排版时按实际字宽参与测量，
+因此 `阿依古丽·艾山`（6 汉字 + 1 个间隔号，共 7 个字符）是合规的边界用例，不是 7 字。
+数据集里两个 6 字用例都保留：纯 6 汉字 `阿布都热合曼`（81.0 pt，宽 486.0 pt = 171.4 mm）与
+`阿依古丽·艾山`（69.5 pt，宽 486.5 pt = 171.6 mm），都在 172 mm 上限内。
+席位卡姓名上限 172 mm、初始 104 pt，按 0.5 pt 步进自动降字号，直到整行宽度落入版面；胸牌姓名同一套逻辑，上限 36 pt。
 
 ## 命令行
 

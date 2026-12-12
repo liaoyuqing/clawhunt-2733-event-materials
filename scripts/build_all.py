@@ -201,14 +201,20 @@ def main(argv=None):
 
     from theme import name_length as _nchars
     short = next(i for i, a in enumerate(attendees) if _nchars(a.name) == 2)
-    long_ = next(i for i, a in enumerate(attendees) if _nchars(a.name) >= 6)
+    long_ = next(i for i, a in enumerate(attendees)
+                 if _nchars(a.name) == 6 and "·" not in a.name)
+    dotted = next(i for i, a in enumerate(attendees)
+                  if _nchars(a.name) == 6 and "·" in a.name)
     p1 = ev / "seat-2chars.png"
     p2 = ev / "seat-6chars.png"
+    p3 = ev / "seat-6chars-dotted.png"
     render.render_page(venue / "seat-cards-30-bleed.pdf", short, p1, dpi=150)
     render.render_page(venue / "seat-cards-30-bleed.pdf", long_, p2, dpi=150)
-    render.contact_sheet([str(p1), str(p2)], ev / "ac2-seat-name-fit.png", cols=2,
+    render.render_page(venue / "seat-cards-30-bleed.pdf", dotted, p3, dpi=150)
+    render.contact_sheet([str(p1), str(p2), str(p3)], ev / "ac2-seat-name-fit.png", cols=3,
                          caption=["2 字姓名：%s" % attendees[short].name,
-                                  "6 字姓名：%s" % attendees[long_].name],
+                                  "6 汉字姓名：%s" % attendees[long_].name,
+                                  "6 汉字+间隔号：%s" % attendees[dotted].name],
                          caption_size=30)
     # the tent sheet carries the second face rotated 180 degrees for the fold
     imp = ev / "seat-tent-imposition.png"

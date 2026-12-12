@@ -1,10 +1,14 @@
 [ok] attendees.csv has 30 rows  30 rows
 [ok] every name is 2-6 characters  min=2 max=6
 [ok] 2-character name present  张伟
-[ok] 6-character name present  阿依古丽·艾山
+[ok] 6-character name present  阿布都热合曼
+[ok] pure 6-hanzi name present (no separator)  阿布都热合曼
+[ok] interpunct name counts as 6 hanzi, not 7  阿依古丽·艾山
 [ok] four roles in the data  guest, media, member, staff
 [ok] no seat-card name overflows 172 mm  30 names, sizes 69.5-104.0 pt
-[ok] shorter name gets a larger size  张伟 104.0 pt vs 阿依古丽·艾山 69.5 pt
+[ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
+[ok] interpunct name fits inside 172 mm  阿依古丽·艾山: 69.5 pt, 486.5 pt wide of 487.6
+[ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 206 x 206 mm with bleed  (206.0, 206.0) mm
 [ok] every attendee name printed on its card  30 names checked
@@ -59,4 +63,4 @@
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
 
-SELFCHECK OK (60 checks)
+SELFCHECK OK (64 checks)

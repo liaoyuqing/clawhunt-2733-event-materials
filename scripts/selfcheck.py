@@ -85,6 +85,14 @@ def main():
           next(r["name"] for r in rows if name_length(r["name"]) == 2))
     check("6-character name present", 6 in lens,
           next(r["name"] for r in rows if name_length(r["name"]) == 6))
+    pure_six = next(r["name"] for r in rows
+                    if name_length(r["name"]) == 6 and "·" not in r["name"])
+    dotted_six = next(r["name"] for r in rows
+                      if name_length(r["name"]) == 6 and "·" in r["name"])
+    check("pure 6-hanzi name present (no separator)",
+          len(pure_six) == 6 and name_length(pure_six) == 6, pure_six)
+    check("interpunct name counts as 6 hanzi, not 7",
+          len(dotted_six) == 7 and name_length(dotted_six) == 6, dotted_six)
     roles_present = {r["role"] for r in rows}
     check("four roles in the data", roles_present == {"guest", "member", "staff", "media"},
           ", ".join(sorted(roles_present)))
@@ -97,6 +105,16 @@ def main():
     check("no seat-card name overflows 172 mm", not overflow,
           "%d names, sizes %.1f-%.1f pt" % (len(sizes), min(sizes.values()),
                                             max(sizes.values())))
+    lim_pt = limit * 72 / 25.4
+    check("pure 6-hanzi name fits inside 172 mm",
+          text_width(pure_six, sizes[pure_six], bold=True) <= lim_pt + 0.01,
+          "%s: %.1f pt, %.1f pt wide of %.1f" % (
+              pure_six, sizes[pure_six], text_width(pure_six, sizes[pure_six], bold=True), lim_pt))
+    check("interpunct name fits inside 172 mm",
+          text_width(dotted_six, sizes[dotted_six], bold=True) <= lim_pt + 0.01,
+          "%s: %.1f pt, %.1f pt wide of %.1f" % (
+              dotted_six, sizes[dotted_six],
+              text_width(dotted_six, sizes[dotted_six], bold=True), lim_pt))
     two = next(r["name"] for r in rows if name_length(r["name"]) == 2)
     six = next(r["name"] for r in rows if name_length(r["name"]) == 6)
     check("shorter name gets a larger size", sizes[two] > sizes[six],
