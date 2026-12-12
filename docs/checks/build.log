@@ -1,4 +1,4 @@
-build_all start 2026-12-12T10:57:05
+build_all start 2026-12-12T11:45:07
 data: data/attendees.csv
 theme: default
 font: mode=bundled regular=NotoSansSC-Regular.ttf bold=NotoSansSC-Bold.ttf
@@ -43,8 +43,11 @@ agenda 10 items: A5 [148, 210] mm / strip [100, 210] mm
 signage: 4 pages [210, 297] mm
 deck default: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-default.pptx
 deck alt: 9 slides, E:\AI接单\Clawhunt\delivery\work\2733\clawhunt-2733-event-materials\deck\member-space-platform-alt.pptx
-pptx->pdf: member-space-platform-default.pptx -> member-space-platform-default.pdf ok
-pptx->pdf: member-space-platform-alt.pptx -> member-space-platform-alt.pdf ok
+pdf backend: reportlab (soffice=absent)
+deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf default: 9 pages
+deck pdf alt: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
+deck pdf alt: 9 pages
 evidence: ac1-badge-four-roles.png
 evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
 evidence: ac4 agenda sheets

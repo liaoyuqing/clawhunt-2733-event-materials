@@ -6,6 +6,11 @@ usage:
 
 Both themes are always rendered so the recolour proof is reproducible from a
 single command; --theme selects the deck PDF copied to deck/ as the working one.
+
+The slide PDF is drawn by scripts/deck_pdf.py with reportlab, from the very same
+layout constants the .pptx is built from, so a machine with only
+`pip install -r requirements.txt` reproduces every deliverable. LibreOffice is
+optional: pass --pdf-backend=libreoffice to cross-check the .pptx page count.
 """
 from __future__ import annotations
 
@@ -23,11 +28,31 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import render  # noqa: E402
 from agenda import build_agenda_a5, build_agenda_strip, load_items  # noqa: E402
 from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
+import deck_pdf  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
 from theme import register_fonts  # noqa: E402
 
-SOFFICE = Path("C:/Program Files/LibreOffice/program/soffice.exe")
+SOFFICE_CANDIDATES = (
+    Path("C:/Program Files/LibreOffice/program/soffice.exe"),
+    Path("C:/Program Files (x86)/LibreOffice/program/soffice.exe"),
+    Path("/usr/bin/soffice"),
+    Path("/usr/local/bin/soffice"),
+    Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+)
+
+
+def find_soffice(explicit=""):
+    """Explicit path wins; "none" forces the no-LibreOffice path for rehearsal."""
+    if explicit.lower() == "none":
+        return None
+    if explicit:
+        return Path(explicit) if Path(explicit).is_file() else None
+    for cand in SOFFICE_CANDIDATES:
+        if cand.is_file():
+            return cand
+    which = shutil.which("soffice") or shutil.which("libreoffice")
+    return Path(which) if which else None
 
 
 def log(lines, msg):
@@ -35,12 +60,11 @@ def log(lines, msg):
     lines.append(msg)
 
 
-def convert_pptx(pptx, out_dir, lines):
-    if not SOFFICE.exists():
-        log(lines, "soffice: not found, skipping PDF export for " + pptx.name)
+def convert_pptx(pptx, out_dir, lines, soffice):
+    if soffice is None:
         return None
     profile = "file:///C:/temp/lo2733"
-    subprocess.run([str(SOFFICE), "--headless", "--norestore",
+    subprocess.run([str(soffice), "--headless", "--norestore",
                     "-env:UserInstallation=" + profile, "--convert-to", "pdf",
                     "--outdir", str(out_dir), str(pptx)], check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
@@ -50,11 +74,27 @@ def convert_pptx(pptx, out_dir, lines):
     return pdf if pdf.exists() else None
 
 
+def _pdf_pages(path):
+    """Page count via PyMuPDF; -1 when the optional reader is absent."""
+    try:
+        import fitz
+    except ImportError:
+        return -1
+    with fitz.open(str(path)) as doc:
+        return doc.page_count
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="build all event materials")
     ap.add_argument("--data", default=str(ROOT / "data" / "attendees.csv"))
     ap.add_argument("--theme", default="default", choices=["default", "alt"])
     ap.add_argument("--out", default=str(ROOT))
+    ap.add_argument("--pdf-backend", default="reportlab",
+                    choices=["reportlab", "libreoffice"],
+                    help="reportlab draws the slide PDF (default); "
+                         "libreoffice converts the .pptx as a cross-check")
+    ap.add_argument("--soffice", default="",
+                    help="path to soffice, or 'none' to rehearse without LibreOffice")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -120,11 +160,24 @@ def main(argv=None):
         info = build_deck(deck_dir, theme)
         decks[theme] = info
         log(lines, "deck %s: %d slides, %s" % (theme, info["slides"], info["path"]))
+    backend = args.pdf_backend
+    soffice = find_soffice(args.soffice)
+    log(lines, "pdf backend: %s (soffice=%s)" % (backend, soffice or "absent"))
     pdfs = {}
     for theme in ("default", "alt"):
-        pdf = convert_pptx(Path(decks[theme]["path"]), deck_dir, lines)
-        if pdf:
-            pdfs[theme] = pdf
+        pdf = None
+        if backend == "libreoffice":
+            if soffice is not None:
+                pdf = convert_pptx(Path(decks[theme]["path"]), deck_dir, lines, soffice)
+            else:
+                log(lines, "[skip] libreoffice not found; pdf cross-check skipped")
+        if pdf is None:
+            drawn = deck_pdf.build_pdf(deck_dir, theme)
+            pdf = Path(drawn["path"])
+            log(lines, "deck pdf %s: reportlab %d pages, %s pt, %s in" % (
+                theme, drawn["slides"], drawn["size_pt"], drawn["size_in"]))
+        pdfs[theme] = pdf
+        log(lines, "deck pdf %s: %d pages" % (theme, _pdf_pages(pdf)))
 
     # 6. evidence renders
     by_role = {}
@@ -211,15 +264,29 @@ def main(argv=None):
                          caption="AC3 同一版式两种主题：左 默认 / 右 换色")
     log(lines, "evidence: ac3-deck-theme-comparison.png")
 
+    def pp(p):
+        """Repository-relative path so the manifest is portable between machines."""
+        try:
+            return Path(p).resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            return str(p)
+
+    fonts_rel = dict(fonts)
+    for key in ("regular_file", "bold_file"):
+        if fonts_rel.get(key):
+            fonts_rel[key] = pp(fonts_rel[key])
+
     manifest = {
         "built": started,
-        "data": str(args.data),
+        "data": pp(args.data),
         "attendees": len(attendees),
-        "seat_cards": seat,
-        "badges": badge,
-        "signage": sign,
-        "fonts": fonts,
-        "decks": {k: {"slides": v["slides"], "path": v["path"], "size_in": v["size_in"]}
+        "seat_cards": dict(seat, path=pp(seat["path"])),
+        "badges": dict(badge, path=pp(badge["path"])),
+        "signage": dict(sign, path=pp(sign["path"])),
+        "fonts": fonts_rel,
+        "pdf_backend": backend,
+        "pdfs": {k: pp(v) for k, v in pdfs.items()},
+        "decks": {k: {"slides": v["slides"], "path": pp(v["path"]), "size_in": v["size_in"]}
                   for k, v in decks.items()},
         "layouts": names,
     }

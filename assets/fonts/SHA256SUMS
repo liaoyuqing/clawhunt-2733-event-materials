@@ -1,0 +1,23 @@
+# SHA-256 manifest for the bundled Noto Sans SC faces.
+# Verify from the repository root with:
+#   sha256sum -c assets/fonts/SHA256SUMS          (Linux / macOS, GNU coreutils)
+#   Get-FileHash assets/fonts/*.ttf -Algorithm SHA256   (Windows PowerShell)
+#
+# Upstream family: Noto Sans SC 2.04, Google / notofonts, SIL Open Font License 1.1.
+#   https://fonts.google.com/noto/specimen/Noto+Sans+SC
+#   https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004
+# The variable master used for the instances has SHA-256
+#   763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a  (NotoSansSC-VF.ttf, 17,773,244 bytes)
+# The two faces below are deterministic instances of that master:
+#   python scripts/bundle_fonts.py --source NotoSansSC-VF.ttf
+# which runs fontTools varLib.instancer at wght=400 / 700, then pyftsubset to the
+# GBK repertoire with --layout-features=* --name-IDs=* --drop-tables+=DSIG.
+# Re-running that command on the same master reproduces the two hashes below.
+# Fonts are licensed under SIL OFL 1.1; the licence text ships as assets/fonts/OFL.txt.
+#
+# Declared byte sizes (checked by scripts/selfcheck.py, format: # bytes <n> <file>):
+# bytes 7699512 NotoSansSC-Regular.ttf
+# bytes 7691816 NotoSansSC-Bold.ttf
+
+c7ba782152a9e49153f7da9098941d52559ee7f60988dd66fe55545eac459d29  NotoSansSC-Regular.ttf
+ecb19e08a7ca70c63ed3ca1de77388e390c0a94dda4f11aebb1e15ecac4c71ba  NotoSansSC-Bold.ttf

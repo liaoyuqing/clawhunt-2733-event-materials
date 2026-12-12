@@ -20,6 +20,12 @@ OFL 1.1，许可原文见 `assets/fonts/OFL.txt`），脚本按下面的顺序�
 因此全新克隆、无中文字体的容器或 Mac 上也能复现同一套 PDF；`selfcheck.py` 会
 断言「用的是仓库自带字体」并实际演练一次「无字体时仍能出图」。
 
+幻灯片 PDF 同样不依赖 LibreOffice：`deck/*.pdf` 由 `scripts/deck_pdf.py` 用 reportlab 直接绘制，
+版式坐标与文案常量取的是 `scripts/deck.py` 里同一组定义，所以 `pip install -r requirements.txt`
+之后就能出全套 PDF。本机装了 LibreOffice 可以加 `--pdf-backend=libreoffice` 让 soffice 转一遍
+`.pptx` 做交叉校验；没装时脚本打印 `[skip] libreoffice not found; pdf cross-check skipped`
+并自动改用 reportlab，构建不中断。
+
 ## 快速开始
 
 ```bash
@@ -42,24 +48,55 @@ python scripts/build_all.py --data data/attendees.csv --theme alt
 `deck/member-space-platform-default.pptx`（主色 `#1F2A44`）与
 `deck/member-space-platform-alt.pptx`（主色 `#7A1F2B`）。
 
+可选的 LibreOffice 交叉校验（不需要也能跑完）：
+
+```bash
+python scripts/build_all.py --data data/attendees.csv --theme default --pdf-backend=libreoffice
+```
+
 ## 交付物与自检
 
 两个入口本身就是仓库内可复核的交付物，不是只在文档里承诺：
 
 | 入口 | 体量 | 跑完的末行 | 产物日志 |
 | --- | --- | --- | --- |
-| `python scripts/build_all.py --data data/attendees.csv --theme default` | 10,586 B / 236 行 | `BUILD OK (56 lines logged)` | `docs/checks/build.log`（56 行，3,673 B）、`docs/checks/build.json` |
-| `python scripts/selfcheck.py` | 11,699 B / 256 行 | `SELFCHECK OK (51 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,032 B） |
+| `python scripts/build_all.py --data data/attendees.csv --theme default` | 13,397 B | `BUILD OK (59 lines logged)` | `docs/checks/build.log`（59 行，3,734 B）、`docs/checks/build.json`（1,409 B，路径均为仓库相对路径）|
+| `python scripts/selfcheck.py` | 14,857 B | `SELFCHECK OK (57 checks)`，退出码 0 | `docs/checks/selfcheck.log`（3,615 B）|
 
-`selfcheck.py` 的 51 项断言分六组：几何（席位卡 200×200、含出血 206×206，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
+`selfcheck.py` 的 57 项断言分七组：几何（席位卡 200×200、含出血 206×206，胸牌 90×120 / 出血 96×126，A5 148×210，长条 100×210，A4 210×297，16:9 13.333×7.5 in）、
 版式（两版 PPTX 各自的 9 个 `layout:` 顺序一致）、批量（CSV 30 行、2–6 字姓名全覆盖、30 张席位卡无越界）、
-角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）。
+角色（胸牌四类的中英文字标签都在）、议程（3 项与 10 项页的时间槽数量）、主题与字体（封面同点像素两版不等、字体取自 `assets/fonts`、无字体时不抛异常且仍能画出中文）、
+双后端一致（两版 deck PDF 文本层逐段覆盖 `.pptx` 文字、`build.log` 记录本次 PDF 后端）、
+资产完整性（两档 ttf 的 SHA-256 与字节数和 `SHA256SUMS` 逐字一致、`PROVENANCE.md` 记录上游主文件与重建步骤）。
 
-其余脚本体量：`deck.py` 18,068 B、`batch.py` 9,049 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
+其余脚本体量：`deck.py` 18,068 B、`deck_pdf.py` 13,192 B、`batch.py` 9,049 B、`theme.py` 9,554 B、`agenda.py` 7,445 B、`signage.py` 6,826 B、`pdfkit.py` 4,957 B、`render.py` 2,726 B、`bundle_fonts.py` 2,799 B。
 
-AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，558,828 B）、
-`ac3-deck-nine-layouts-alt.png`（4,497×2,703，555,018 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,189 B，同一版式左右成对，左默认右换色），
-逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（110 dpi，1467×825）。
+AC3 的换色证据同样由脚本产出，不靠手工截图：`docs/evidence/ac3-deck-nine-layouts-default.png`（4,497×2,703，563,515 B）、
+`ac3-deck-nine-layouts-alt.png`（4,497×2,703，562,551 B）、`ac3-deck-theme-comparison.png`（3,006×8,061，993,297 B，同一版式左右成对，左默认右换色），
+逐页原图为 `deck-default-01..09.png` 与 `deck-alt-01..09.png`（110 dpi，1467×825），均由 `deck/*.pdf` 直接渲染。
+
+## 资产与安全
+
+仓库里唯一的二进制资产是 `assets/fonts/` 下两档 Noto Sans SC 字体，来源与完整性都可核验：
+
+- `assets/fonts/SHA256SUMS` 记录两档 ttf 的 SHA-256、字节数、上游可变主文件 `NotoSansSC-VF.ttf`
+  的 SHA-256（17,773,244 B）、上游发布页（Google Fonts Noto Sans SC 2.04 / notofonts Sans2.004）、
+  重建命令与 OFL 1.1 说明。校验：
+
+  ```bash
+  sha256sum -c assets/fonts/SHA256SUMS
+  # NotoSansSC-Regular.ttf: OK   (c7ba7821…, 7,699,512 B)
+  # NotoSansSC-Bold.ttf: OK      (ecb19e08…, 7,691,816 B)
+  ```
+
+- `assets/fonts/PROVENANCE.md` 写出实例化与子集化的确切参数（`wght=400/700`、`--unicodes` 取 GBK 码位、
+  `--layout-features=*`、`--name-IDs=*`、`--drop-tables+=DSIG`）；同一上游主文件重跑
+  `python scripts/bundle_fonts.py --source NotoSansSC-VF.ttf` 得到同样两档产物。
+- 字体随仓库分发是刻意的：客户机器通常没装 Noto Sans SC，依赖系统字体会让字号自适应与行宽在不同
+  机器上漂移，内嵌后排版逐字节可复现；OFL 1.1 允许再分发，许可原文在 `assets/fonts/OFL.txt`。
+- `selfcheck.py` 的两处 `subprocess` 只用于在干净子进程里演练「字体缺失时退回内置 `STSong-Light`」。
+  两段脚本是文件内硬编码的字符串常量，不插值任何外部输入，以参数列表传参、不使用 `shell=True`，
+  唯一外部值是输出 PDF 的路径（`FALLBACK_OUT` 环境变量）。
 ## 数据源
 
 | 文件 | 内容 |
@@ -88,13 +125,13 @@ python scripts/deck.py --theme alt --out deck
 ## 目录
 
 ```
-deck/        16:9 演示模板 .pptx + 导出 PDF（默认主题 / 换色主题各一套）
+deck/        16:9 演示模板 .pptx（python-pptx）+ 同名 PDF（reportlab 按同一组坐标绘制）
 cards/venue/   席位卡：三角立式，单面 200 x 100 mm，两张一份对折成 200 x 200 mm
 cards/badges/  胸牌：90 x 120 mm，含 3 mm 出血版
 cards/agenda/  议程单：A5 148 x 210 mm 与长条 100 x 210 mm，3 项 / 10 项各一份
 cards/signage/ 指引台卡：A4 四款
-scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / build_all / selfcheck / bundle_fonts）
-assets/fonts/  随仓库分发的 Noto Sans SC 两档字重 + OFL 许可原文 + 子集说明
+scripts/       生成脚本（theme / pdfkit / batch / agenda / signage / deck / deck_pdf / build_all / selfcheck / bundle_fonts）
+assets/fonts/  随仓库分发的 Noto Sans SC 两档字重 + OFL 许可原文 + SHA256SUMS 校验清单 + PROVENANCE 来源说明
 data/          参会者 CSV 与议程 JSON
 docs/evidence/ AC1–AC4 逐条证据图（PNG）
 docs/checks/   生成日志与自检日志
@@ -114,5 +151,6 @@ docs/checks/   生成日志与自检日志
 ## 许可
 
 字体 Noto Sans SC 依 SIL OFL 1.1 使用并随仓库分发，许可原文在 `assets/fonts/OFL.txt`；
-字重的重新生成方式见 `assets/fonts/README.md` 与 `scripts/bundle_fonts.py`。
+两档字重的 SHA-256 与字节数见 `assets/fonts/SHA256SUMS`，上游主文件与重建参数见
+`assets/fonts/PROVENANCE.md`，重建脚本为 `scripts/bundle_fonts.py`。
 本仓库的版式与代码可随交付物一并使用。

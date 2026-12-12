@@ -41,13 +41,19 @@
 [ok] deck alt: accent1 written into the theme  7A1F2B
 [ok] the two decks use different primary colours  1F2A44 vs 7A1F2B
 [ok] deck pdf default: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
+[ok] deck pdf default: every .pptx paragraph is set in the PDF  64 paragraphs, 0 missing
 [ok] deck pdf alt: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
-[ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (122, 31, 43)
+[ok] deck pdf alt: every .pptx paragraph is set in the PDF  64 paragraphs, 0 missing
+[ok] build log records which PDF backend ran  pdf backend: reportlab (soffice=absent)
+[ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
 [ok] two OFL font faces ship in assets/fonts  NotoSansSC-Bold.ttf 7.3 MB, NotoSansSC-Regular.ttf 7.3 MB
 [ok] font licence text ships with the faces  OFL.txt 4585 chars
 [ok] resident face is the bundled one  bundled / NotoSansSC-Regular.ttf
+[ok] bundled faces match the SHA256SUMS digests  NotoSansSC-Bold.ttf ecb19e08a7ca, NotoSansSC-Regular.ttf c7ba782152a9
+[ok] declared byte sizes match the files  NotoSansSC-Bold.ttf 7691816 B, NotoSansSC-Regular.ttf 7699512 B
+[ok] PROVENANCE.md names the upstream master and the rebuild step  PROVENANCE.md 2405 chars
 [ok] empty FONT_DIR still resolves a face  bundled
 [ok] no-font machine falls back to the builtin face without raising  [warn] bundled font missing, falling back to builtin STSong-Light builtin 40.0 
 [ok] builtin fallback still draws Chinese text  (91.7, 35.3) mm
 
-SELFCHECK OK (51 checks)
+SELFCHECK OK (57 checks)

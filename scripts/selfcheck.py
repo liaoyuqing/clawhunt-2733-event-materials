@@ -2,12 +2,14 @@
 
 Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
 that the two deck themes really do recolour every layout, and that the font bundle
-shipped with the repository is the one actually used (with a working fallback).
+shipped with the repository is the one actually used (with a working fallback) and
+matches the digest manifest byte for byte.
 Prints "SELFCHECK OK (N checks)" and exits 0 only when every assertion passes.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import os
 import re
 import subprocess
@@ -189,6 +191,31 @@ def main():
         check("deck pdf %s: 9 slides at 16:9" % theme, len(sz) == 9 and
               near(sz[0][0] / MM, 960, 1) and near(sz[0][1] / MM, 540, 1),
               "%d pages, %.1f x %.1f pt" % (len(sz), sz[0][0] / MM, sz[0][1] / MM))
+        prs = Presentation(str(decks[theme]))
+        flat_pdf = flat(txt)
+        missing = []
+        paragraphs = 0
+        for slide in prs.slides:
+            for shape in slide.shapes:
+                if not getattr(shape, "has_text_frame", False):
+                    continue
+                for para in shape.text_frame.paragraphs:
+                    line = flat(para.text)
+                    if len(line) >= 6:
+                        paragraphs += 1
+                        if line not in flat_pdf:
+                            missing.append(para.text)
+        check("deck pdf %s: every .pptx paragraph is set in the PDF" % theme,
+              not missing, "%d paragraphs, %d missing%s" % (
+                  paragraphs, len(missing),
+                  (" (" + "; ".join(missing[:3]) + ")") if missing else ""))
+
+    build_log = ROOT / "docs" / "checks" / "build.log"
+    build_log_text = build_log.read_text(encoding="utf-8") if build_log.exists() else ""
+    check("build log records which PDF backend ran",
+          "pdf backend: reportlab" in build_log_text or
+          "pdf backend: libreoffice" in build_log_text,
+          next((l for l in build_log_text.splitlines() if l.startswith("pdf backend:")), "missing"))
 
     # recolour proof in pixels: the cover panel colour must differ between themes
     shots = {}
@@ -216,9 +243,42 @@ def main():
           and "NotoSansSC" in theme_pkg.family(True) and text_width("会员", 20, True) > 0,
           "%s / %s" % (info["mode"], Path(info["regular_file"]).name))
 
+    # the bundle is a binary blob: pin it to a published digest + size manifest
+    sums_text = (font_dir / "SHA256SUMS").read_text(encoding="utf-8")
+    declared = {}
+    declared_sizes = {}
+    for line in sums_text.splitlines():
+        line = line.strip()
+        m = re.fullmatch(r"([0-9a-f]{64})\s+(\S+\.ttf)", line)
+        if m:
+            declared[m.group(2)] = m.group(1)
+        m = re.fullmatch(r"# bytes (\d+)\s+(\S+\.ttf)", line)
+        if m:
+            declared_sizes[m.group(2)] = int(m.group(1))
+    digests = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in faces}
+    check("bundled faces match the SHA256SUMS digests",
+          sorted(declared) == sorted(p.name for p in faces) and
+          all(digests[name] == digest for name, digest in declared.items()),
+          ", ".join("%s %s" % (n, d[:12]) for n, d in sorted(declared.items())))
+    check("declared byte sizes match the files",
+          sorted(declared_sizes) == sorted(p.name for p in faces) and
+          all(p.stat().st_size == declared_sizes[p.name] for p in faces),
+          ", ".join("%s %d B" % (p.name, p.stat().st_size) for p in faces))
+    prov = font_dir / "PROVENANCE.md"
+    prov_text = prov.read_text(encoding="utf-8") if prov.exists() else ""
+    check("PROVENANCE.md names the upstream master and the rebuild step",
+          "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a" in prov_text
+          and "bundle_fonts.py" in prov_text and "pyftsubset" in prov_text,
+          "PROVENANCE.md %d chars" % len(prov_text))
+
     empty_dir = ROOT / "build" / "_empty_font_dir"
     empty_dir.mkdir(parents=True, exist_ok=True)
-    probe_env = dict(os.environ, FONT_DIR=str(empty_dir), PYTHONIOENCODING="utf-8")
+    fallback_pdf = ROOT / "build" / "_fallback_check.pdf"
+    # The two probes below are hard-coded literals: no user input is interpolated,
+    # no shell is used (list form, no shell=True) and the only variable is an env var
+    # holding an output path. They rehearse the no-font fallback in a fresh process.
+    probe_env = dict(os.environ, FONT_DIR=str(empty_dir), PYTHONIOENCODING="utf-8",
+                     FALLBACK_OUT=str(fallback_pdf))
     probe = ("import sys; sys.path.insert(0, 'scripts'); import theme; "
              "print(theme.register_fonts(force=True)['mode'])")
     out = subprocess.run([sys.executable, "-c", probe], cwd=str(ROOT), env=probe_env,
@@ -226,11 +286,10 @@ def main():
     check("empty FONT_DIR still resolves a face", out.returncode == 0,
           (out.stdout or out.stderr).strip().splitlines()[-1][:120] if (out.stdout or out.stderr).strip() else "")
 
-    fallback_pdf = ROOT / "build" / "_fallback_check.pdf"
-    probe2 = ("import sys; sys.path.insert(0, 'scripts'); import theme; "
+    probe2 = ("import os, sys; sys.path.insert(0, 'scripts'); import theme; "
               "from reportlab.pdfgen.canvas import Canvas; "
               "info = theme.register_fonts(force=True, use_repo=False, use_system=False); "
-              "c = Canvas(r'" + str(fallback_pdf) + "', pagesize=(260, 100)); "
+              "c = Canvas(os.environ['FALLBACK_OUT'], pagesize=(260, 100)); "
               "c.setFont(theme.family(True), 20); c.drawString(12, 40, '会员空间平台'); c.save(); "
               "print(info['mode'], theme.text_width('会员', 20, True))")
     out2 = subprocess.run([sys.executable, "-c", probe2], cwd=str(ROOT), env=probe_env,

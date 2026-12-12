@@ -1,9 +1,9 @@
 {
-  "built": "2026-12-12T10:57:05",
+  "built": "2026-12-12T11:45:07",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
-    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\venue\\seat-cards-30-bleed.pdf",
+    "path": "cards/venue/seat-cards-30-bleed.pdf",
     "pages": 30,
     "trim_mm": [
       200.0,
@@ -12,7 +12,7 @@
     "bleed_mm": 3.0
   },
   "badges": {
-    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\badges\\badges-30-bleed.pdf",
+    "path": "cards/badges/badges-30-bleed.pdf",
     "pages": 30,
     "trim_mm": [
       90.0,
@@ -21,7 +21,7 @@
     "bleed_mm": 3.0
   },
   "signage": {
-    "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\cards\\signage\\signage-a4.pdf",
+    "path": "cards/signage/signage-a4.pdf",
     "pages": 4,
     "page_mm": [
       210,
@@ -32,13 +32,18 @@
     "regular": "NotoSansSC",
     "bold": "NotoSansSC-Bold",
     "mode": "bundled",
-    "regular_file": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\assets\\fonts\\NotoSansSC-Regular.ttf",
-    "bold_file": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\assets\\fonts\\NotoSansSC-Bold.ttf"
+    "regular_file": "assets/fonts/NotoSansSC-Regular.ttf",
+    "bold_file": "assets/fonts/NotoSansSC-Bold.ttf"
+  },
+  "pdf_backend": "reportlab",
+  "pdfs": {
+    "default": "deck/member-space-platform-default.pdf",
+    "alt": "deck/member-space-platform-alt.pdf"
   },
   "decks": {
     "default": {
       "slides": 9,
-      "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\deck\\member-space-platform-default.pptx",
+      "path": "deck/member-space-platform-default.pptx",
       "size_in": [
         13.333,
         7.5
@@ -46,7 +51,7 @@
     },
     "alt": {
       "slides": 9,
-      "path": "E:\\AI接单\\Clawhunt\\delivery\\work\\2733\\clawhunt-2733-event-materials\\deck\\member-space-platform-alt.pptx",
+      "path": "deck/member-space-platform-alt.pptx",
       "size_in": [
         13.333,
         7.5
