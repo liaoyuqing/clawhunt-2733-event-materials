@@ -6,7 +6,7 @@ SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=4 deck=
 # exit=0
 
 # script: 9,720 characters / 10,168 bytes
-# sha256 a75dd9053f7c39c0ae01aa7dc7342459f8f2f5c240d19686b02db6f75dcbade2
+# sha256 3411c05f61548ce88d80d7d2721c67a20166b789237ba8bd5db45f2729ac01d9
 
 # theme files written by the same command (DrawingML clrScheme: dk1 / lt1 / accent1)
 out/theme-default.xml  dk1=1F2A44 lt1=E8DCC8 accent1=E4572E

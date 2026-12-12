@@ -23,7 +23,7 @@
     "script": "scripts/selfcontained.py",
     "chars": 9720,
     "bytes": 10168,
-    "sha256": "a75dd9053f7c39c0ae01aa7dc7342459f8f2f5c240d19686b02db6f75dcbade2",
+    "sha256": "3411c05f61548ce88d80d7d2721c67a20166b789237ba8bd5db45f2729ac01d9",
     "themes": "theme-default.xml (1F2A44/E8DCC8/E4572E) and theme-alt.xml (20324F/D9C7A8/C2452C); drawing colours are parsed from those DrawingML clrScheme files; accent1 of the default file is then edited to B23A1F and out/retheme is rebuilt",
     "checks": "per-page text >=3; nine deck layouts contain the three theme colours; default vs alt differ on all 9 layouts (synced=9); retheme has B23A1F and no E4572E on all 9 layouts (retheme=9); every layout text tuple is 4/5 elements (texts_ok=9); 30 names fit 172 mm under the current font (fits=30); visible_len boundaries 2/6/7/ZWJ and 104/68/34 pt widths (edges=4)",
     "xml": "14 .xml/.rels parts parsed with xml.etree.ElementTree; theme1.xml embeds the same clrScheme",

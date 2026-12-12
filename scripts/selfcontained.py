@@ -30,8 +30,8 @@ def CO(i): return "Example Co %d"%(i%5+1) if X else C[i%len(C)]
 G=[x for x in (
  "09:30 签到|10:00 开幕|10:20 演讲|11:00 发布|11:30 对话|12:00 午餐|13:30 论坛|14:30 茶歇|15:00 表彰|15:40 闭幕"
  ).split("|")]
-R={"g":("嘉宾","GUEST","#E4572E"),"m":("会员","MEMBER","#1F2A44"),
- "s":("工作人员","STAFF","#2F6F6B"),"p":("媒体","PRESS","#7A1F2B")}
+R={"g":("嘉宾","GUEST","#C2412D"),"m":("会员","MEMBER","#2B3A55"),
+ "s":("工作人员","STAFF","#2F6F6B"),"p":("媒体","PRESS","#6B2C46")}
 OP=[];PG=0
 def q(c,x,y,t,z,col=None,mid=0):
  col=col or P;OP.append((PG,col,t));c.setFillColor(col);c.setFont(F,z)
