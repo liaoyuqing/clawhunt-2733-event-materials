@@ -3,8 +3,10 @@
 # reportlab's built-in CID face STSong-Light, so the build needs only these two
 # pure-Python wheels. Pillow is not used (the evidence sheets are composed by
 # PyMuPDF, which is optional and evidence-only).
+# reportlab 4.x or newer, below 6: tested with 5.1.3 on Python 3.11.9 (4.3.0 also
+# passes the full selfcheck).
 python-pptx>=1.0
-reportlab==4.3.0
+reportlab>=4.0,<6
 
 # optional, evidence only: PyMuPDF turns the PDFs this repo just wrote into PNG
 # proof sheets. Nothing in the generation chain imports it; `build_all.py

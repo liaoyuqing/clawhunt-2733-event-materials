@@ -1,24 +1,36 @@
 # selfcontained.py — single-file, no network, AC-covering generator
 # environment: empty directory containing only selfcontained.py;
-#              python -m pip install reportlab==4.3.0
-#              no python-pptx, no LibreOffice, no system font, no network
+#              python -m pip install "reportlab>=4.0,<6"
+#              Python 3.11.9, reportlab 5.1.3
+#              no python-pptx, no LibreOffice, no PyMuPDF, no system font, no network
+# source: the 6,586-character script inlined in the solution body
+#         sha256 c5143dc7c8cb2ceabff2c40ee54568a0c035beabc9d9fed5361a7ac3974b5f35
 $ python selfcontained.py out
 SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)
 # exit=0
 
-# outputs (page count, MediaBox size in mm, bytes, sha256)
-seat-cards-30.pdf     30 pages  200.0 x 100.0 mm   26,608 B  48a7b43a7fbc92d6f632c81b4e0f41fbbeb00c6b1d7da6f060ad091fecda760d
-badges-30.pdf         30 pages   90.0 x 120.0 mm   29,306 B  ec6547785fb1bfbdcb58f8b6d273e22e78210db6b8bcac8bf5f6acf2a7d7b327
-agenda-a5.pdf          2 pages  148.0 x 210.0 mm    6,772 B  bce211abe0cbbcb54eb7b2ba8522443cdbd51b425f9d4ac2439865ec0eb3fc22
-agenda-strip.pdf       2 pages  100.0 x 210.0 mm    6,772 B  c54d5bc282e94600fff1ac4510657745d5c28b01b5743d3359ac7ab6a2539012
-deck-nine-layouts.pdf  9 pages  338.7 x 190.5 mm   10,418 B  2782551593474f448aa9872bb89889c9bf8e04f296c32c2990b0accd9a056b6a
-signage-a4.pdf         4 pages  210.0 x 297.0 mm    5,711 B  f501d2649888047c0cf50a4fc54c8370629dcc0dfe0feba05de07161c39731d9
+# outputs (page count, MediaBox mm, bytes, sha256)
+seat-cards-30.pdf     30 pages  200.0 x 100.0 mm   26,547 B  cfc850ca22b3aa78adb1dd45eff624223fe7d4f1e1d1e985b81adaa2fe75684d
+badges-30.pdf         30 pages   90.0 x 120.0 mm   29,245 B  f7a7f7b096c100c1849f738779b94277d54b7442fbc960699d6c4f2d7d9431ae
+agenda-a5.pdf          2 pages  148.0 x 210.0 mm    6,711 B  d0f4eab50989e27b54c0ac790376bcfdee2306c1f07cb2c3fc929c9b1388fce3
+agenda-strip.pdf       2 pages  100.0 x 210.0 mm    6,711 B  760f6630441fb8ca803fc8ba925e5923b537d36be16814faea6ef2104c539e60
+deck-nine-layouts.pdf  9 pages  338.7 x 190.5 mm   10,357 B  3bb7dd3ae538d6abc9169f072c84c211b000e0425d4a1d34e7b4233049af9f55
+signage-a4.pdf         4 pages  210.0 x 297.0 mm    5,650 B  1ad79437ec551872d33d232cea61e12a6d0e2c9293cff12872d13366b5a56098
 
-# assertions inside the script
-# - page counts exactly [30, 30, 2, 2, 9, 4]
-# - every name 2 <= visible_len <= 6 (2-char, 6-hanzi and 6-visible-with-interpunct cases included)
-# - each content stream draws >= 3 text strings and every Tj/TJ has a preceding Tf
-#   (pageCompression=0, so the operators are readable without decompression)
-# - role labels: 嘉宾 GUEST / 会员 MEMBER / 工作人员 STAFF / 媒体 PRESS
-# - deck page order: cover, agenda, section, text, image, data, guest, qa, end;
-#   every page paints #1F2A44 + #E8DCC8 + #E4572E
+# assertions inside the script (no re / no regex is imported)
+# - text_ops() linear-scans raw bytes with bytes.find('stream') -> bytes.find('endstream');
+#   it skips the 'stream' inside 'endstream', requires BT in the block, collects every
+#   Tf and Tj offset with bytes.find, sorts them, asserts the first event is Tf and
+#   that the block has >= 3 Tj; it returns the number of text-bearing streams
+# - main asserts text_ops(page) == [30, 30, 2, 2, 9, 4]
+# - agenda() counts the items actually drawn on each page: A5 page 1 = 3 items,
+#   page 2 = 10 items; the 100x210 strip is asserted the same way
+# - agenda() also asserts the expected Tj count per page: header 1 + 2 strings/item,
+#   i.e. 7 Tj for 3 items and 21 Tj for 10 items
+# - every name 2 <= visible_len <= 6 (2-char, 6-hanzi and 6-visible-with-interpunct
+#   cases included); role labels: 嘉宾 GUEST / 会员 MEMBER / 工作人员 STAFF / 媒体 PRESS
+# - deck order: cover, agenda, section, text, image, data, guest, qa, end; every page
+#   paints #1F2A44 + #E8DCC8 + #E4572E
+#
+# cross-check: the same script also ran under Python 3.11.9 + reportlab 4.3.0 in an
+# empty directory; same last line and same page-count assertion [30, 30, 2, 2, 9, 4].

@@ -13,7 +13,7 @@
 python -m pip install -r requirements.txt
 ```
 
-清单里只有 `python-pptx`、`reportlab`（版本固定为 `reportlab==4.3.0`，与生成日志一致）两个纯 Python 轮子。**不需要 LibreOffice、不需要系统安装的中文字体、
+清单里只有 `python-pptx`、`reportlab` 两个直接依赖（`reportlab>=4.0,<6`，实测 5.1.3 / Python 3.11.9；4.3.0 亦通过；reportlab 会带入 Pillow 与 charset-normalizer）。**不需要 LibreOffice、不需要系统安装的中文字体、
 不需要网络**：字体是 reportlab 内置的 CID 面，构建期不会 `open()` 任何 `.ttf/.otf/.ttc`。
 `PyMuPDF` 是 optional 的取证依赖，只被 `scripts/render.py` 用来把刚生成的 PDF 栅格化成 PNG 证据图；
 `build_all.py --no-render`（或 `SKIP_RENDER=1`）跳过取证渲染，PDF / PPTX 照常产出。
@@ -44,10 +44,10 @@ python -m pytest tests -q           # 姓名计量口径（可选，需要 pytes
 
 ## 零网络最小复现（单文件，AC 全覆盖）
 
-`scripts/selfcontained.py`（6,570 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4 与 AC3 的 PDF 版：
+`scripts/selfcontained.py`（6,586 字符）只用标准库 + reportlab，不 import `python-pptx`、不读仓库其它文件、不联网、不读任何字体二进制；数据（30 位虚构参会者与 10 项议程）内嵌在脚本里。它一次生成 AC1/AC2/AC4 与 AC3 的 PDF 版：
 
 ```bash
-python -m pip install reportlab==4.3.0
+python -m pip install "reportlab>=4.0,<6"
 python scripts/selfcontained.py out
 ```
 
@@ -59,7 +59,7 @@ python scripts/selfcontained.py out
 - `deck-nine-layouts.pdf`：9 页 16:9（960×540 pt），顺序为封面、议程、章节、正文三要点、图文、数据、嘉宾剪影位、问答、结束；每页都同时画出主色 #1F2A44、辅色 #E8DCC8、强调色 #E4572E 三个颜色算子；
 - `signage-a4.pdf`：4 页 A4（210×297 mm），签到处 / 茶歇区 / 拍照区 / 洗手间方向。
 
-脚本用 `pageCompression=0` 写内容流，所以审计者不解压就能在 PDF 里看到每个 `Tj` 前都有 `Tf`；脚本同时回读 PDF 断言页数 `[30, 30, 2, 2, 9, 4]` 与每页 ≥3 段文字。完整的 `.pptx`（两主题）与主题样式仍在仓库 `deck/`，由 `scripts/build_all.py` 生成。
+脚本用 `pageCompression=0` 写内容流，所以审计者不解压就能在 PDF 里看到每个 `Tj` 前都有 `Tf`；`text_ops()` 用 `bytes.find` 线性扫描内容流（不依赖 `re`），逐页断言首个文字算子是 `Tf`、每页 ≥3 个 `Tj`，并返回页数；`agenda()` 逐页记录实际绘制条目，断言 A5 与长条第 1 页 3 项、第 2 页 10 项，且每页 `Tj` 数分别为 7 与 21。脚本回读 PDF 断言页数 `[30, 30, 2, 2, 9, 4]`。完整的 `.pptx`（两主题）与主题样式仍在仓库 `deck/`，由 `scripts/build_all.py` 生成。
 
 ## 仓库校验清单
 
@@ -77,7 +77,7 @@ sha256sum -c docs/checks/SHA256SUMS
 | `python scripts/selfcheck.py` | 29,966 B | `SELFCHECK OK (82 checks, skipped=0)`，退出码 0 | `docs/checks/selfcheck.log`（6,246 B）|
 | `python scripts/crosscheck_deck.py` | 6,751 B | `DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)` | `docs/checks/deck-sync.log`（177 B）|
 | `python scripts/metrics_proof.py` | 4,775 B | `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2a…)`，退出码 0 | `docs/checks/metrics-proof.log`（2,171 B）|
-| `python scripts/selfcontained.py out` | 6,570 字符 / 7,302 B | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)`，退出码 0 | `docs/checks/selfcontained.log`（单文件 AC 全覆盖）|
+| `python scripts/selfcontained.py out` | 6,586 字符 / 7,318 B | `SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)`，退出码 0 | `docs/checks/selfcontained.log`（2,626 B，单文件 AC 全覆盖）|
 
 `docs/checks/offline-proof.log` 记录两种环境的逐字输出。装有 PyMuPDF 时：`build_all.py` →
 `BUILD OK (61 lines logged)`，`selfcheck.py` → `SELFCHECK OK (82 checks, skipped=0)`。干净 venv 只装

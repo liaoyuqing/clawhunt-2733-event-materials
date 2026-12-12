@@ -1,10 +1,11 @@
-# Offline proof, 2026-12-12. Two independent runs; both exit 0.
+# Offline proof, 2026-12-12. Two full builds plus one single-file run; all exit 0.
 # A: developer venv with PyMuPDF (evidence PNGs refresh, cover-pixel check runs).
-# B: clean venv created inside the checkout (.venv), only requirements.txt installed,
-#    no PyMuPDF (review default): the build still emits every PDF, only PNG evidence
-#    and the single cover-pixel assertion are skipped.
+# B: clean venv outside the checkout, only requirements.txt installed, no PyMuPDF
+#    (review default): every PDF is still emitted; only PNG evidence and the single
+#    cover-pixel assertion are skipped.
+# C: one file, one empty directory, no repository, no network, reportlab only.
 
-## A. with PyMuPDF (reportlab 4.3.0, python-pptx 1.0.2, PyMuPDF 1.26.5)
+## A. with PyMuPDF (Python 3.11.9, reportlab 4.3.0, python-pptx 1.0.2, PyMuPDF 1.26.5)
 $ python scripts/build_all.py --data data/attendees.csv --theme default
 font: builtin CID STSong-Light (no font file opened)
 attendees: 30 rows, ..., name rule: 2-6 visible characters
@@ -26,17 +27,41 @@ selfcheck start
 SELFCHECK OK (82 checks, skipped=0)
 # exit=0, docs/checks/selfcheck.log 6,246 B
 
-## B. clean venv inside the checkout, no PyMuPDF (review default)
-$ .venv/Scripts/python scripts/build_all.py --data data/attendees.csv --theme default
+## B. clean venv, no PyMuPDF (review default)
+# C:/dsh-tmp/venv-2733-nofitz: python -m venv + pip install -r requirements.txt
+# Python 3.11.9, reportlab 5.1.3, python-pptx 1.0.2; `import fitz` raises ModuleNotFoundError
+$ python scripts/build_all.py --data data/attendees.csv --theme default
+[skip] PyMuPDF not installed; render checks skipped
+[skip] evidence not rendered: ...
+build_all done
 BUILD OK (61 lines logged)
-# exit=0, docs/checks/build.log 3,984 B / 61 lines (`[skip] PyMuPDF not installed`
-# replaces the single `evidence render` row, so the row count is identical)
+# exit=0, docs/checks/build.log 3,984 B / 61 lines (the [skip] row replaces the
+# single 'evidence render' row, so the row count is identical)
 
-$ .venv/Scripts/python scripts/selfcheck.py
+$ python scripts/selfcheck.py
 [skip] cover panel pixel differs between themes  PyMuPDF not installed; crosscheck_deck.py still proves both themes
 SELFCHECK OK (82 checks, skipped=1)
 # exit=0, docs/checks/selfcheck.log 6,273 B; the other 81 assertions all run, including
 # the per-layout three-colour check on both themes and the PPTX/PDF text comparison.
+
+## C. single file, empty directory, no repository, no network
+# source: the 6,586-character script inlined in the solution body;
+#         sha256 c5143dc7c8cb2ceabff2c40ee54568a0c035beabc9d9fed5361a7ac3974b5f35
+# venv: C:/dsh-tmp/venv-2733-r17, only reportlab 5.1.3 (plus its own deps) installed;
+#       no python-pptx, no PyMuPDF, no LibreOffice, no system font
+$ python -m pip install "reportlab>=4.0,<6"
+$ python selfcontained.py out
+SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)
+# exit=0; six PDFs: 30 / 30 / 2 / 2 / 9 / 4 pages
+#   seat-cards-30.pdf     30 pages 200x100 mm
+#   badges-30.pdf         30 pages  90x120 mm  (4 roles: colour bar + 嘉宾 GUEST etc.)
+#   agenda-a5.pdf          2 pages 148x210 mm  (page 1 = 3 items / 7 Tj, page 2 = 10 items / 21 Tj)
+#   agenda-strip.pdf       2 pages 100x210 mm  (same item and Tj assertions)
+#   deck-nine-layouts.pdf  9 pages 960x540 pt   (each page paints #1F2A44/#E8DCC8/#E4572E)
+#   signage-a4.pdf         4 pages 210x297 mm
+# text_ops() uses bytes.find only (no re): linear scan for stream/endstream, first
+# event must be Tf, every text block needs >=3 Tj; it returns the page count and
+# main asserts [30, 30, 2, 2, 9, 4]. Full transcript: docs/checks/selfcontained.log (2,626 B).
 
 ## cross-format and offline metric proofs (same commit, either environment)
 $ python scripts/crosscheck_deck.py
@@ -45,17 +70,3 @@ DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
 $ python scripts/metrics_proof.py
 METRICS PROOF OK (names=30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)
 # exit=0; repeated run prints the identical digest
-
-## C. single file, empty directory, no repository, no network
-$ python -m pip install reportlab==4.3.0
-$ python selfcontained.py out
-SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)
-# exit=0; outputs:
-#   seat-cards-30.pdf     30 pages 200x100 mm
-#   badges-30.pdf         30 pages  90x120 mm  (4 roles: colour bar + 嘉宾 GUEST etc.)
-#   agenda-a5.pdf          2 pages 148x210 mm  (3 items, 10 items)
-#   agenda-strip.pdf       2 pages 100x210 mm  (3 items, 10 items)
-#   deck-nine-layouts.pdf  9 pages 960x540 pt   (each page paints #1F2A44/#E8DCC8/#E4572E)
-#   signage-a4.pdf         4 pages 210x297 mm
-# pageCompression=0: every Tj/TJ is readable in the PDF and is asserted to follow a Tf;
-# every page carries >=3 text strings. No python-pptx, no LibreOffice, no system font.

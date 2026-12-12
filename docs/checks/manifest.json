@@ -20,7 +20,9 @@
   },
   "selfcontained": {
     "script": "scripts/selfcontained.py",
-    "chars": 6570,
+    "chars": 6586,
+    "text_ops": "bytes.find linear scan, no re; first text event Tf; >=3 Tj per page; returns page count",
+    "agenda": "page 1 = 3 items / 7 Tj, page 2 = 10 items / 21 Tj, for both A5 and 100x210 strip",
     "last_line": "SELF-CONTAINED OK (seats=30, badges=30, agenda=4, deck=9, signage=4, text_ops>=3/page)"
   },
   "commit_note": "artifacts published in this commit; this manifest file itself is updated in the next commit"
