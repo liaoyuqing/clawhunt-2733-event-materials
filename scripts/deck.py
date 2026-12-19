@@ -76,11 +76,18 @@ def apply_theme(prs, theme_name):
         node = font_scheme.find("{%s}%s" % (a_ns, group))
         if node is None:
             node = etree.SubElement(font_scheme, "{%s}%s" % (a_ns, group))
-        for slot in ("latin", "ea"):
+        for slot in ("latin", "ea", "cs"):
             child = node.find("{%s}%s" % (a_ns, slot))
             if child is None:
                 child = etree.SubElement(node, "{%s}%s" % (a_ns, slot))
             child.set("typeface", FONT_NAME)
+        script_fonts = {entry.get("script"): entry for entry in node.findall("{%s}font" % a_ns)}
+        for script in ("Hans", "Hant"):
+            entry = script_fonts.get(script)
+            if entry is None:
+                entry = etree.SubElement(node, "{%s}font" % a_ns)
+                entry.set("script", script)
+            entry.set("typeface", FONT_NAME)
     tp._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 

@@ -1,4 +1,4 @@
-build_all start 2026-12-19T15:22:10
+build_all start 2026-12-19T15:34:40
 data: data/attendees.csv
 theme: default
 font: embedded TrueType Noto Sans SC 2.004-H2 (SIL OFL 1.1) regular=Noto Sans SC bold=Noto Sans SC Bold sha256=450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af,0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea

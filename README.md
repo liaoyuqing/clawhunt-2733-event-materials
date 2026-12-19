@@ -28,7 +28,7 @@
 - `scripts/theme.py` 的 `register_fonts()` 先以 SHA-256 校验两个 TTF，再注册 `Noto Sans SC` 与 `Noto Sans SC Bold` 并调用 `registerFontFamily`；文件缺失或摘要不符直接报错。`font_file()` 返回仓库内已校验的字体路径。
 - 每个 `Canvas` 都以 `initialFontName=family(False)` 创建，不再产生未使用的 Helvetica 字体资源；排版度量与绘制字形来自同一注册字体，换字体后 `fits=30` 的姓名适配断言重新实测通过。
 - `cards/` 下 11 个印刷 PDF 与 `deck/` 下 2 个幻灯片 PDF（共 **13 个 PDF**，162 页）的字体清单只含 `NotoSansSC-Regular` / `NotoSansSC-Bold` 的 `ttf` 子集，全部已嵌入；不再出现 `STSong-Light`、`UniGB-UCS2-H`、`Helvetica` 或 `Type0` 字体。
-- `deck/*.pptx` 的 `ppt/theme/theme1.xml` 中 `majorFont` 与 `minorFont` 的 `latin`、`ea` 都为 `Noto Sans SC`；每页每个非空文字 run 都以主题字体引用 `+mj-lt/+mj-ea/+mj-cs`（标题/大字号）或 `+mn-lt/+mn-ea/+mn-cs`（正文/标签），不写死字面字体，改主题字体时标题与正文一起跟随。
+- `deck/*.pptx` 的 `ppt/theme/theme1.xml` 中 `majorFont` 与 `minorFont` 的 `latin`、`ea`、`cs` 都为 `Noto Sans SC`；中文脚本映射 `Hans`（简中）与 `Hant`（繁中）也改为 `Noto Sans SC`，主题内不再残留 `宋体`/`新細明體` 缺省字体。每页每个非空文字 run 都以主题字体引用 `+mj-lt/+mj-ea/+mj-cs`（标题/大字号）或 `+mn-lt/+mn-ea/+mn-cs`（正文/标签），不写死字面字体，改主题字体时标题与正文一起跟随。
 - `scripts/selfcontained.py` 的单文件生成器同样读取 `fonts/` 两个 TTF、写入主题 `fontScheme` 与 run 的主题字体引用，全部 PDF 均嵌入字体。
 
 ## 环境要求
@@ -54,7 +54,7 @@ sha256sum -c docs/checks/SHA256SUMS
 ```
 
 - `build_all.py` 重出全部 PDF、PPTX 与 `docs/evidence/` PNG 证据图，并写 `docs/checks/build.log`、`build.json`、`deck-sync.log` 与 `font-audit.log`；末行 `BUILD OK`。
-- `font_audit.py` 用 PyMuPDF 逐个检查 `cards/` 与 `deck/` 的 13 个 PDF：只允许 `NotoSansSC-Regular/Bold` 的 `ttf` 嵌入字体、`/FontFile2` 存在、可提取中文字符；同时解析 2 个 PPTX 的主题 `majorFont/minorFont` 与所有 slide XML 的 run 引用。末行 `FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea=Noto Sans SC, theme_runs=228, literal_font_runs=0)`；逐 PDF 行见 `docs/checks/font-audit.log`。
+- `font_audit.py` 用 PyMuPDF 逐个检查 `cards/` 与 `deck/` 的 13 个 PDF：只允许 `NotoSansSC-Regular/Bold` 的 `ttf` 嵌入字体、`/FontFile2` 存在、可提取中文字符；同时解析 2 个 PPTX 的主题 `majorFont/minorFont`（`latin/ea/cs` 与 `Hans/Hant`）与所有 slide XML 的 run 引用。末行 `FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea+cs+Hans/Hant=Noto Sans SC, theme_runs=228, literal_font_runs=0)`；逐 PDF 行见 `docs/checks/font-audit.log`。
 - `selfcheck.py` 做尺寸、页数、版式、批量覆盖、换色、字体校验/嵌入日志与跨格式一致性断言，末行 `SELFCHECK OK (85 checks, skipped=0)`（无 PyMuPDF 时为 `skipped=1`）且退出码 0。它还会在临时目录完整重建全部产物并用绘图操作 tap 断言 30/30 姓名、胸牌四类标签与 64 个 PPTX 段落全部落到 PDF。
 - `metrics_proof.py` 只依赖标准库 + reportlab + 仓库字体，两次独立测量输出同一 SHA-256，证明姓名适配与主题令牌可离线复现。
 - 两种主题总是一起生成；`--theme` 决定哪版 PDF 作为工作稿。`deck/member-space-platform-default.pptx` 主色 `#1F2A44`，`deck/member-space-platform-alt.pptx` 主色 `#7A1F2B`。
@@ -98,8 +98,8 @@ sha256sum -c docs/checks/SHA256SUMS
 
 - `scripts/theme.py`：调色板、`visible_len`、姓名适配与字体注册；`FONT_NAME='Noto Sans SC'`、`FONT_VERSION='2.004-H2'`、`FONT_LICENSE='SIL OFL 1.1'`、`FONT_MODE='embedded'`、`FONT_FILES_SPEC`、`FONT_SHA256`。注册前校验 10,540,644 B 与 10,530,408 B 两个文件摘要，不匹配即报错。
 - `scripts/batch.py`、`agenda.py`、`signage.py`、`deck_pdf.py`：所有 reportlab Canvas 传入 `initialFontName=family(False)`；姓名/标题/正文用同一注册黑体度量与绘制。
-- `scripts/deck.py`：`apply_theme()` 写主题色并设置 `fontScheme` 的 `majorFont/minorFont` 的 `latin` 与 `ea` 为 `Noto Sans SC`；`_theme_font()` 为每个 run 写 `a:latin/a:ea/a:cs` 的 `+mj-lt/+mj-ea/+mj-cs`（≥20 pt 标题/大字号）或 `+mn-lt/+mn-ea/+mn-cs`（正文/标签），不写 `run.font.name` 字面字体；颜色、版式、批量示例与议程单未改动。
-- `scripts/font_audit.py`：PyMuPDF 检查 13 个 PDF 的字体清单、嵌入流与中文文本提取；zipfile + ElementTree 检查 2 个 PPTX 主题字体与全部 slide run 引用。
+- `scripts/deck.py`：`apply_theme()` 写主题色并设置 `fontScheme` 的 `majorFont/minorFont` 的 `latin`、`ea`、`cs` 为 `Noto Sans SC`，并把 `Hans`/`Hant` 脚本字体条目同样设为 `Noto Sans SC`；`_theme_font()` 为每个 run 写 `a:latin/a:ea/a:cs` 的 `+mj-lt/+mj-ea/+mj-cs`（≥20 pt 标题/大字号）或 `+mn-lt/+mn-ea/+mn-cs`（正文/标签），不写 `run.font.name` 字面字体；颜色、版式、批量示例与议程单未改动。
+- `scripts/font_audit.py`：PyMuPDF 检查 13 个 PDF 的字体清单、嵌入流与中文文本提取；zipfile + ElementTree 检查 2 个 PPTX 主题 `majorFont/minorFont` 的 `latin/ea/cs` 与 `Hans/Hant` 条目均为 `Noto Sans SC`，以及全部 slide run 的主题引用。
 - `scripts/selfcheck.py`：85 项检查覆盖 CSV 30 行、姓名 2–6 可见字符、`visible_len` 7 例、30 张席位卡/胸牌、四类角色、议程 3..10 项逐档、14 pt 下限、A4 台卡、两版 9 版式、每版式三主题色、主题字体/嵌入日志、字体文件精确为两个官方 TTF 且摘要吻合、`.venv` 忽略、PPTX 段落与 PDF 文本一致、离线指标复现及 `--no-render` 路径。
 - `scripts/metrics_proof.py`：仅标准库 + reportlab + `fonts/`，两次独立结果 sha256 相同，末行 `METRICS PROOF OK (names=30, fits=30, themes=2, sha256=...)`。
 

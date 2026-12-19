@@ -523,7 +523,7 @@ def main():
           "FONT AUDIT OK (pdfs=13," in audit_text
           and "pages=" in audit_text
           and "faces=NotoSansSC Regular+Bold embedded ttf" in audit_text
-          and "theme latin+ea=Noto Sans SC" in audit_text
+          and "theme latin+ea+cs+Hans/Hant=Noto Sans SC" in audit_text
           and "literal_font_runs=0" in audit_text
           and audit_text.count("-> OK") == 13,
           next((l for l in audit_text.splitlines() if l.startswith("FONT AUDIT OK")), "missing"))

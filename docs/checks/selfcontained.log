@@ -5,13 +5,13 @@ $ python scripts/selfcontained.py out
 SELF-CONTAINED OK (themes=2 layouts=9 synced=9 seats=30 badges=30 agenda=6 deck=9 signage=4 fits=30 roles=9/13/6/2 retheme=9 pptx_ok=9 fonts=Noto Sans SC 2.004-H2 embedded)
 # exit=0
 
-# script: 10,841 characters / 11,294 bytes
-# sha256: 2b29d616ee745d3ab17d08607126ba6a3fa682c2643cb0a9d7fedf43b485eeab
+# script: 10,865 characters / 11,318 bytes
+# sha256: 8ed3d5560a7450134f6ef11a6931913fcc1f2e47a9c7af42f00237375d96c118
 # first line: # requires: pip install "reportlab>=4.0,<6"; run from the repository so fonts/ is present
 # font: reads fonts/NotoSansSC-Regular.ttf + fonts/NotoSansSC-Bold.ttf, verifies both pinned SHA-256 digests (450625c8... / 0066a522...), registers TTFont + family, every Canvas uses initialFontName=Noto Sans SC. No Helvetica/ASCII fallback path remains.
 # PDF audit: out/{default,alt,retheme}/*.pdf -> 10 PDFs / 81 pages per theme, every page extracts CJK text; font list only AAAAAA+NotoSansSC-Regular[ttf], embedded (/FontFile2 present, non-empty font stream); no STSong-Light / UniGB-UCS2-H / Helvetica.
 # PPTX: 27 OOXML parts, 9 slides, sldSz 12192000 x 6858000 (13.333 x 7.5 in); master/layout/per-slide rels present; shape counts [3,2,2,2,2,4,3,1,2].
-# theme1.xml: clrScheme from the theme file + <a:fontScheme name="Noto Sans SC"> with majorFont/minorFont latin and ea both Noto Sans SC; every non-empty slide run references +mj-lt/+mj-ea/+mj-cs or +mn-lt/+mn-ea/+mn-cs, zero literal typeface=Noto Sans SC in slide XML.
+# theme1.xml: clrScheme from the theme file + <a:fontScheme name="Noto Sans SC"> with majorFont/minorFont latin, ea and cs all Noto Sans SC; every non-empty slide run references +mj-lt/+mj-ea/+mj-cs or +mn-lt/+mn-ea/+mn-cs, zero literal typeface=Noto Sans SC in slide XML.
 # theme source: default #1F2A44/#E8DCC8/#E4572E, alt #20324F/#D9C7A8/#C2452C; accent1 edited to B23A1F in out/retheme, synced=9 retheme=9.
 # roles: g/m/s/p = 9/13/6/2, sum 30; every one of 30 names fits 172 mm under embedded Noto Sans SC (fits=30).
 

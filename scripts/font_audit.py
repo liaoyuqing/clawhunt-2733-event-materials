@@ -4,9 +4,10 @@ Checks every PDF under cards/ and deck/ with PyMuPDF: each font must be a
 subset of Noto Sans SC Regular or Bold, embedded as TrueType (ext == "ttf",
 non-empty font program, /FontFile2 in the PDF), with a readable CJK text
 layer (ToUnicode). Checks both deck PPTX packages with zipfile + ElementTree:
-the theme majorFont/minorFont latin and ea slots name Noto Sans SC, and every
-non-empty slide run references the theme font (+mj-lt/+mj-ea/+mj-cs or
-+mn-lt/+mn-ea/+mn-cs) instead of a literal typeface.
+the theme majorFont/minorFont latin, ea and cs slots plus the Chinese script
+entries (Hans, Hant) name Noto Sans SC, and every non-empty slide run
+references the theme font (+mj-lt/+mj-ea/+mj-cs or +mn-lt/+mn-ea/+mn-cs)
+instead of a literal typeface.
 
 usage: python scripts/font_audit.py [--root .] [--log docs/checks/font-audit.log]
 Prints "FONT AUDIT OK (...)" and writes the log; exits 1 on any failure.
@@ -132,9 +133,15 @@ def main(argv=None):
             slots = {}
             for group in ("majorFont", "minorFont"):
                 node = fs.find(A + group)
-                for slot in ("latin", "ea"):
+                for slot in ("latin", "ea", "cs"):
                     el = node.find(A + slot) if node is not None else None
                     slots[group + "." + slot] = el.get("typeface") if el is not None else None
+                script_entries = {}
+                if node is not None:
+                    for el in node.findall(A + "font"):
+                        script_entries[el.get("script")] = el.get("typeface")
+                for script in ("Hans", "Hant"):
+                    slots[group + "." + script] = script_entries.get(script)
             wrong = {k: v for k, v in slots.items() if v != FAMILY}
             if wrong:
                 print("FONT AUDIT FAILED: %s theme slots %s" % (rel, wrong))
@@ -175,18 +182,18 @@ def main(argv=None):
                 print("FONT AUDIT FAILED: %s runs=%d non-theme runs=%d" % (
                     rel, runs, slide_literal))
                 return 1
-            line = ("pptx %s: major latin=%s ea=%s / minor latin=%s ea=%s, slides=%d, "
+            line = ("pptx %s: major latin=%s ea=%s cs=%s Hans=%s / minor latin=%s ea=%s cs=%s Hans=%s, slides=%d, "
                     "theme runs=%d (mj=%d mn=%d), literal-font runs=0") % (
-                rel, slots["majorFont.latin"], slots["majorFont.ea"],
-                slots["minorFont.latin"], slots["minorFont.ea"], cjk_slides,
-                runs, theme_mj, theme_mn)
+                rel, slots["majorFont.latin"], slots["majorFont.ea"], slots["majorFont.cs"], slots["majorFont.Hans"],
+                slots["minorFont.latin"], slots["minorFont.ea"], slots["minorFont.cs"], slots["minorFont.Hans"],
+                cjk_slides, runs, theme_mj, theme_mn)
             log.append(line)
             print(line)
             total_runs += runs
             mj_runs += theme_mj
             mn_runs += theme_mn
     tail = ("FONT AUDIT OK (pdfs=%d, pages=%d, pdf_font_resources=%d, faces=NotoSansSC Regular+Bold embedded ttf, "
-            "pptx=%d, theme latin+ea=%s, theme_runs=%d, literal_font_runs=0)") % (
+            "pptx=%d, theme latin+ea+cs+Hans/Hant=%s, theme_runs=%d, literal_font_runs=0)") % (
         pdfs_done, pages_total, fonts_total, len(EXPECTED_PPTX), FAMILY, total_runs)
     print(tail)
     log.append(tail)

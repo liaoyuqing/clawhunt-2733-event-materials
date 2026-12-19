@@ -11,6 +11,6 @@ pdf cards/agenda/agenda-range-strip.pdf: pages=8 fonts=2 cjk_pages=8 AAAAAA+Noto
 pdf cards/signage/signage-a4.pdf: pages=4 fonts=2 cjk_pages=4 AAAAAA+NotoSansSC-Regular[ttf], AAAAAA+NotoSansSC-Bold[ttf] -> OK
 pdf deck/member-space-platform-default.pdf: pages=9 fonts=3 cjk_pages=9 AAAAAA+NotoSansSC-Regular[ttf], AAAAAB+NotoSansSC-Regular[ttf], AAAAAA+NotoSansSC-Bold[ttf] -> OK
 pdf deck/member-space-platform-alt.pdf: pages=9 fonts=3 cjk_pages=9 AAAAAA+NotoSansSC-Regular[ttf], AAAAAB+NotoSansSC-Regular[ttf], AAAAAA+NotoSansSC-Bold[ttf] -> OK
-pptx deck/member-space-platform-default.pptx: major latin=Noto Sans SC ea=Noto Sans SC / minor latin=Noto Sans SC ea=Noto Sans SC, slides=9, theme runs=114 (mj=18 mn=96), literal-font runs=0
-pptx deck/member-space-platform-alt.pptx: major latin=Noto Sans SC ea=Noto Sans SC / minor latin=Noto Sans SC ea=Noto Sans SC, slides=9, theme runs=114 (mj=18 mn=96), literal-font runs=0
-FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea=Noto Sans SC, theme_runs=228, literal_font_runs=0)
+pptx deck/member-space-platform-default.pptx: major latin=Noto Sans SC ea=Noto Sans SC cs=Noto Sans SC Hans=Noto Sans SC / minor latin=Noto Sans SC ea=Noto Sans SC cs=Noto Sans SC Hans=Noto Sans SC, slides=9, theme runs=114 (mj=18 mn=96), literal-font runs=0
+pptx deck/member-space-platform-alt.pptx: major latin=Noto Sans SC ea=Noto Sans SC cs=Noto Sans SC Hans=Noto Sans SC / minor latin=Noto Sans SC ea=Noto Sans SC cs=Noto Sans SC Hans=Noto Sans SC, slides=9, theme runs=114 (mj=18 mn=96), literal-font runs=0
+FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea+cs+Hans/Hant=Noto Sans SC, theme_runs=228, literal_font_runs=0)

@@ -12,7 +12,7 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the embedded Noto Sans SC faces  ref dir 2733-ref-z5g7lft0
+[ok] a full offline rebuild succeeds with the embedded Noto Sans SC faces  ref dir 2733-ref-ejf0s4lh
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 606 x 106 mm with bleed  (606.0, 106.0) mm
 [ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (embedded Noto Sans SC)
@@ -68,7 +68,7 @@
 [ok] deck pdf alt: every .pptx paragraph is set in the PDF  64 paragraphs, 0 missing
 [ok] deck pdf alt: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 7A1F2B E4572E E8DCC8
 [ok] build log records embedded Noto Sans SC and both pinned SHA-256 digests  font: embedded TrueType Noto Sans SC 2.004-H2 (SIL OFL 1.1) regular=Noto Sans SC bold=Noto Sans SC Bold sha256=450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af,0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea
-[ok] font-audit.log proves 13 PDFs embed NotoSansSC Regular+Bold and 2 PPTX themes reference it  FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea=Noto Sans SC, theme_runs=228, literal_font_runs=0)
+[ok] font-audit.log proves 13 PDFs embed NotoSansSC Regular+Bold and 2 PPTX themes reference it  FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea+cs+Hans/Hant=Noto Sans SC, theme_runs=228, literal_font_runs=0)
 [ok] build log records the reportlab slide backend  deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
 [ok] build.json records fonts.files == 2 embedded Noto Sans SC and a reportlab PDF  reportlab Nine-layout 16:9 deck as PDF, drawn by reportlab instead of LibreOffice. / files=2 mode=embedded Noto Sans SC 2.004-H2
 [ok] the repository ships exactly the two official Noto Sans SC TTF files  fonts/NotoSansSC-Bold.ttf, fonts/NotoSansSC-Regular.ttf
