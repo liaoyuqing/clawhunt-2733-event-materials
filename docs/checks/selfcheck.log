@@ -12,10 +12,10 @@
 [ok] pure 6-hanzi name fits inside 172 mm  阿布都热合曼: 81.0 pt, 486.0 pt wide of 487.6
 [ok] interpunct name fits inside 172 mm  艾山·买买提: 81.0 pt, 486.0 pt wide of 487.6
 [ok] shorter name gets a larger size  张伟 104.0 pt vs 阿布都热合曼 81.0 pt
-[ok] a full offline rebuild succeeds with the built-in face  ref dir 2733-ref-dahay82e
+[ok] a full offline rebuild succeeds with the embedded Noto Sans SC faces  ref dir 2733-ref-z5g7lft0
 [ok] seat cards: 30 pages  30 pages
 [ok] seat cards: 606 x 106 mm with bleed  (606.0, 106.0) mm
-[ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (builtin CID)
+[ok] every attendee name printed on its card  30 names checked, TEXT LAYER=ops (embedded Noto Sans SC)
 [ok] seat cards (no bleed): 600 x 100 mm  (600.0, 100.0) mm
 [ok] seat card is three 200 x 100 mm panels on one 600 x 100 mm strip  3 panels x 200 x 100 mm -> 600 x 100 mm
 [ok] seat card fold lines sit at x = 200 mm and x = 400 mm  folds [200.0, 400.0] mm
@@ -28,7 +28,7 @@
 [ok] badge label present: 工作人员 STAFF
 [ok] badge label present: 媒体 PRESS
 [ok] every role has at least one badge  {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}
-[ok] badge names all print  30 names, TEXT LAYER=ops
+[ok] badge names all print  30 names, TEXT LAYER=ops + embedded TTF
 [ok] agenda 3 items: A5 148 x 210 mm  (148.0, 210.0) mm
 [ok] agenda 3 items: strip 100 x 210 mm  (100.0, 210.0) mm
 [ok] agenda 10 items: A5 148 x 210 mm  (148.0, 210.0) mm
@@ -67,19 +67,21 @@
 [ok] deck pdf alt: 9 slides at 16:9  9 pages, 960.1 x 540.0 pt
 [ok] deck pdf alt: every .pptx paragraph is set in the PDF  64 paragraphs, 0 missing
 [ok] deck pdf alt: all nine layouts paint the three theme colours  9/9 layouts, 3 colours each: 7A1F2B E4572E E8DCC8
-[ok] build log records the built-in face and no font file  font: builtin CID STSong-Light (no font file opened)
+[ok] build log records embedded Noto Sans SC and both pinned SHA-256 digests  font: embedded TrueType Noto Sans SC 2.004-H2 (SIL OFL 1.1) regular=Noto Sans SC bold=Noto Sans SC Bold sha256=450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af,0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea
+[ok] font-audit.log proves 13 PDFs embed NotoSansSC Regular+Bold and 2 PPTX themes reference it  FONT AUDIT OK (pdfs=13, pages=162, pdf_font_resources=28, faces=NotoSansSC Regular+Bold embedded ttf, pptx=2, theme latin+ea=Noto Sans SC, theme_runs=228, literal_font_runs=0)
 [ok] build log records the reportlab slide backend  deck pdf default: reportlab 9 pages, [960, 540] pt, [13.333, 7.5] in
-[ok] build.json records fonts.files == 0 and a reportlab PDF  reportlab Nine-layout 16:9 deck as PDF, drawn by reportlab instead of LibreOffice. / files=0
-[ok] the repository ships no font binary  0 .ttf/.otf/.ttc files in the tracked tree
-[ok] selfcheck ignores virtualenvs when counting font binaries  0 font binaries seen with .venv/Lib/site-packages/fake.ttf
-[ok] resident face is the built-in CID one  STSong-Light / builtin
-[ok] theme.font_file() refuses to name a font file
+[ok] build.json records fonts.files == 2 embedded Noto Sans SC and a reportlab PDF  reportlab Nine-layout 16:9 deck as PDF, drawn by reportlab instead of LibreOffice. / files=2 mode=embedded Noto Sans SC 2.004-H2
+[ok] the repository ships exactly the two official Noto Sans SC TTF files  fonts/NotoSansSC-Bold.ttf, fonts/NotoSansSC-Regular.ttf
+[ok] bundled font files match the pinned SHA-256 manifest  regular 450625c8d46a... bold 0066a522a1ac...
+[ok] selfcheck ignores virtualenvs when counting font binaries  2 font binaries seen with .venv/Lib/site-packages/fake.ttf
+[ok] resident faces are Noto Sans SC Regular and Bold in embedded mode  Noto Sans SC / Noto Sans SC Bold / embedded
+[ok] theme.font_file() returns the two bundled SHA-256-verified TTFs  NotoSansSC-Regular.ttf (10540644 B), NotoSansSC-Bold.ttf (10530408 B)
 [ok] cover panel pixel differs between themes  default (31, 42, 68) vs alt (121, 31, 42)
 [ok] deck PPTX and PDF resolve the same theme tokens on all 18 pages  DECK SYNC OK (layouts=9, colors_pptx=18, colors_pdf=18, themes=2)
 [ok] deck-sync.log records both themes with zero colour problems  177 B
-[ok] offline metrics proof passes (no LibreOffice, no system font, no network)  =30, fits=30, themes=2, sha256=74ef2ac543a815299ec8f9389e717441356f761edc2988bf8a628c9f0fa2b398)
-[ok] metrics proof is deterministic (identical sha256 on a second run)  c2988bf8a628c9f0fa2b398)
-[ok] metrics-proof.log records the same digest it printed  2171 B
+[ok] offline metrics proof passes (no LibreOffice, no system font, no network)  =30, fits=30, themes=2, sha256=e372746e914d87ee16d82302ce5bc1033714e4fc9bb2fcf3ad6629ffdb4d450e)
+[ok] metrics proof is deterministic (identical sha256 on a second run)  bb2fcf3ad6629ffdb4d450e)
+[ok] metrics-proof.log records the same digest it printed  2375 B
 [ok] --no-render build keeps the PDFs and skips every PNG sheet  exit 0, png=0, deck pdf=True
 
-SELFCHECK OK (83 checks, skipped=0)
+SELFCHECK OK (85 checks, skipped=0)

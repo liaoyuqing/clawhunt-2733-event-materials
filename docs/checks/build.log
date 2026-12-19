@@ -1,7 +1,7 @@
-build_all start 2026-12-13T00:12:41
+build_all start 2026-12-19T15:22:10
 data: data/attendees.csv
 theme: default
-font: builtin CID STSong-Light (no font file opened)
+font: embedded TrueType Noto Sans SC 2.004-H2 (SIL OFL 1.1) regular=Noto Sans SC bold=Noto Sans SC Bold sha256=450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af,0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea
 attendees: 30 rows, roles: {'guest': 9, 'member': 13, 'staff': 6, 'media': 2}, name rule: 2-6 visible characters
 seat cards: 30 pages, trim [600.0, 100.0] mm, bleed 3.0 mm
 seat cards (no bleed): 30 pages
@@ -53,9 +53,10 @@ evidence render: PyMuPDF available
 evidence: ac1-badge-four-roles.png
 evidence: ac2-seat-name-fit.png, seat-tent-imposition.png
 evidence: ac4 agenda sheets, agenda range 3..10
-evidence: font-check.png (builtin CID STSong-Light)
+evidence: font-check.png (embedded Noto Sans SC 2.004-H2)
 evidence: signage-four-boards.png
 evidence: ac3-deck-nine-layouts-default.png
 evidence: ac3-deck-nine-layouts-alt.png
 evidence: ac3-deck-theme-comparison.png
+font audit: ok
 build_all done

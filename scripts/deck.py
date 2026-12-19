@@ -3,6 +3,9 @@
 Every fill, rule and text colour is a theme reference (accent1/accent2/accent3,
 dk2/lt1), and the theme XML colour scheme is written from the same palette, so
 switching the primary colour recolours all nine layouts without touching layout code.
+The theme major/minor font scheme is set to Noto Sans SC (latin + ea) and every
+run references it (+mj-lt/+mj-ea/+mj-cs or +mn-lt/+mn-ea/+mn-cs), never a literal
+typeface, so changing the theme font updates titles and body together.
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.util import Inches, Pt
 from pptx.oxml.ns import qn
 
-from theme import BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_EN, EVENT_VENUE, THEMES, mix
+from theme import BRAND_CN, EVENT_CN, EVENT_DATE, EVENT_EN, EVENT_VENUE, FONT_NAME, THEMES, mix
 
 W = 13.333
 H = 7.5
@@ -43,7 +46,7 @@ def _set_scheme(scheme, tag, hexvalue):
 
 
 def apply_theme(prs, theme_name):
-    """Write the brand palette into the PPTX theme colour scheme."""
+    """Write the brand palette and Noto Sans SC font scheme into the PPTX theme."""
     p = THEMES[theme_name]
     tp = prs.slide_masters[0].part.part_related_by(RT.THEME)
     root = etree.fromstring(tp.blob)
@@ -64,6 +67,20 @@ def apply_theme(prs, theme_name):
     }
     for tag, value in values.items():
         _set_scheme(scheme, tag, value)
+    a_ns = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    font_scheme = root.find(".//{%s}fontScheme" % a_ns)
+    if font_scheme is None:
+        raise ValueError("PPTX theme has no fontScheme")
+    font_scheme.set("name", FONT_NAME)
+    for group in ("majorFont", "minorFont"):
+        node = font_scheme.find("{%s}%s" % (a_ns, group))
+        if node is None:
+            node = etree.SubElement(font_scheme, "{%s}%s" % (a_ns, group))
+        for slot in ("latin", "ea"):
+            child = node.find("{%s}%s" % (a_ns, slot))
+            if child is None:
+                child = etree.SubElement(node, "{%s}%s" % (a_ns, slot))
+            child.set("typeface", FONT_NAME)
     tp._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
@@ -114,9 +131,27 @@ def line(slide, x1, y1, x2, y2, color=PRIMARY, width=1.0):
     return conn
 
 
+def _theme_font(run, major):
+    """Reference the theme font scheme on the latin, ea and cs script slots."""
+    rpr = run._r.get_or_add_rPr()
+    prefix = "+mj-" if major else "+mn-"
+    for tag in ("a:latin", "a:ea", "a:cs"):
+        old = rpr.find(qn(tag))
+        if old is not None:
+            rpr.remove(old)
+    for tag, suffix in (("a:latin", "lt"), ("a:ea", "ea"), ("a:cs", "cs")):
+        node = etree.SubElement(rpr, qn(tag))
+        node.set("typeface", prefix + suffix)
+
+
 def text(slide, x, y, w, h, runs, size=16, color=INK, bold=False, align=PP_ALIGN.LEFT,
-         anchor=MSO_ANCHOR.TOP, spacing=None, name=None, wrap=False):
-    """One paragraph; runs may be a string or a list of (text, size, color, bold)."""
+         anchor=MSO_ANCHOR.TOP, spacing=None, name=None, wrap=False, major=None):
+    """One paragraph; runs may be a string or a list of (text, size, color, bold).
+
+    Every run references the theme font scheme: titles/display type (>= 20 pt
+    by default) use +mj-lt/+mj-ea/+mj-cs, body and labels use +mn-*. Pass
+    major=True/False to override the 20 pt threshold for an individual box.
+    """
     box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = wrap
@@ -153,11 +188,11 @@ def text(slide, x, y, w, h, runs, size=16, color=INK, bold=False, align=PP_ALIGN
             run.text = seg
             run.font.size = Pt(rsize)
             run.font.bold = rbold
-            run.font.name = "Noto Sans SC"
             if isinstance(rcolor, RGBColor):
                 run.font.color.rgb = rcolor
             else:
                 run.font.color.theme_color = rcolor
+            _theme_font(run, rsize >= 20 if major is None else major)
     if name:
         box.name = name
     return box

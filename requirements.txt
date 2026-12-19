@@ -1,8 +1,9 @@
 # generation chain: python-pptx (decks) + reportlab (PDFs).
-# No font binary is downloaded, shipped or parsed: every PDF is set in
-# reportlab's built-in CID face STSong-Light, so the build needs only these two
-# pure-Python wheels. Pillow is not used (the evidence sheets are composed by
-# PyMuPDF, which is optional and evidence-only).
+# The two Noto Sans SC 2.004-H2 static TTFs (SIL OFL 1.1) are bundled in fonts/
+# with their OFL.txt and SHA-256 manifest; theme.register_fonts() verifies both
+# digests before reportlab embeds subset faces in every PDF. No system font,
+# download or network access is needed. Pillow is not used (evidence sheets are
+# composed by PyMuPDF, which is optional and evidence-only).
 # reportlab 4.x or newer, below 6: tested with 5.1.3 on Python 3.11.9 (4.3.0 also
 # passes the full selfcheck).
 python-pptx>=1.0

@@ -3,7 +3,8 @@
 PyMuPDF is optional and evidence-only: build_all imports this module lazily and
 skips the evidence step when the import fails (or --no-render is passed). The
 module only rasterises PDFs this repository just wrote and tiles the resulting
-PNGs; it never parses a font binary and never executes embedded PDF JavaScript.
+PNGs; it never executes embedded PDF JavaScript. Caption text in the evidence
+sheets is drawn by PyMuPDF's own CJK face, never into the deliverable PDFs.
 Captions are set with MuPDF's own built-in CJK face, not with a file on disk.
 """
 from __future__ import annotations

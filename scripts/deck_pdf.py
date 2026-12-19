@@ -293,7 +293,7 @@ def build_pdf(out_dir, theme_name="default"):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     path = out / ("member-space-platform-" + theme_name + ".pdf")
-    c = Canvas(str(path), pagesize=(W_PT, H_PT))
+    c = Canvas(str(path), pagesize=(W_PT, H_PT), initialFontName=family(False))
     c.setTitle("会员空间平台 2026 会员大会 · 演示模板（" + theme_name + "）")
     c.setAuthor("会员空间平台")
     c.setSubject("16:9 nine-layout deck, theme " + theme_name)

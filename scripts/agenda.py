@@ -123,7 +123,8 @@ def _a5_page(c, count):
 def build_agenda_a5(out_path, count):
     """A5 148 x 210 mm single side, count items (3..10)."""
     register_fonts()
-    c = Canvas(str(out_path), pagesize=(mmpt(A5_MM[0]), mmpt(A5_MM[1])))
+    c = Canvas(str(out_path), pagesize=(mmpt(A5_MM[0]), mmpt(A5_MM[1])),
+               initialFontName=family(False))
     c.setTitle("会员空间平台 · 大会议程 A5")
     c.setAuthor("会员空间平台")
     info = _a5_page(c, count)
@@ -195,7 +196,8 @@ def _strip_page(c, count):
 def build_agenda_strip(out_path, count):
     """100 x 210 mm tall strip, same data, two lines per entry."""
     register_fonts()
-    c = Canvas(str(out_path), pagesize=(mmpt(STRIP_MM[0]), mmpt(STRIP_MM[1])))
+    c = Canvas(str(out_path), pagesize=(mmpt(STRIP_MM[0]), mmpt(STRIP_MM[1])),
+               initialFontName=family(False))
     c.setTitle("会员空间平台 · 大会议程长条")
     c.setAuthor("会员空间平台")
     info = _strip_page(c, count)
@@ -208,7 +210,8 @@ def build_agenda_range(out_path, layout="a5"):
     register_fonts()
     size_mm = A5_MM if layout == "a5" else STRIP_MM
     draw = _a5_page if layout == "a5" else _strip_page
-    c = Canvas(str(out_path), pagesize=(mmpt(size_mm[0]), mmpt(size_mm[1])))
+    c = Canvas(str(out_path), pagesize=(mmpt(size_mm[0]), mmpt(size_mm[1])),
+               initialFontName=family(False))
     c.setTitle("会员空间平台 · 大会议程 3 至 10 项")
     c.setAuthor("会员空间平台")
     pages = []

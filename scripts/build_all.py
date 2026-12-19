@@ -7,10 +7,11 @@ usage:
 Both themes are always rendered so the recolour proof is reproducible from a
 single command; --theme selects the deck PDF copied to deck/ as the working one.
 
-The build chain is python-pptx + reportlab only. Text is set in reportlab's
-built-in CID face STSong-Light: no font binary is shipped, opened or parsed, and
-no external program is started. The slide PDF is drawn by scripts/deck_pdf.py
-from the same layout constants the .pptx is built from.
+The build chain is python-pptx + reportlab only. Every PDF embeds subset TrueType
+faces of Noto Sans SC 2.004-H2 (SIL OFL 1.1) from the two SHA-256-verified
+official files in fonts/. No system font is used and no external program is
+started. The slide PDF is drawn by scripts/deck_pdf.py from the same layout
+constants the .pptx is built from.
 """
 from __future__ import annotations
 
@@ -30,7 +31,8 @@ from batch import build_badges, build_seat_cards, load_attendees  # noqa: E402
 import deck_pdf  # noqa: E402
 from deck import LAYOUTS, build_deck  # noqa: E402
 from signage import CARDS as SIGNAGE_CARDS, build_signage  # noqa: E402
-from theme import FONT_BUILTIN, NAME_MAX, NAME_MIN, register_fonts  # noqa: E402
+from theme import (FONT_LICENSE, FONT_NAME, FONT_VERSION, NAME_MAX, NAME_MIN,  # noqa: E402
+                   register_fonts)
 
 
 def log(lines, msg):
@@ -76,7 +78,9 @@ def main(argv=None):
     log(lines, "data: " + args.data)
     log(lines, "theme: " + args.theme)
     fonts = register_fonts(force=True)
-    log(lines, "font: builtin CID %s (no font file opened)" % fonts["regular"])
+    log(lines, "font: embedded TrueType %s %s (%s) regular=%s bold=%s sha256=%s,%s" % (
+        fonts["family"], fonts["version"], fonts["license"], fonts["regular"],
+        fonts["bold"], fonts["regular_sha256"], fonts["bold_sha256"]))
 
     attendees = load_attendees(args.data)
     log(lines, "attendees: %d rows, roles: %s, name rule: %d-%d visible characters" % (
@@ -244,7 +248,7 @@ def main(argv=None):
     proof = ev / "font-check.png"
     render_page(agenda_dir / "agenda-a5-3-items.pdf", 0, proof, dpi=200,
                        clip=(0, 0, 420, 250))
-    ev_log("font-check.png (builtin CID " + FONT_BUILTIN + ")")
+    ev_log("font-check.png (embedded Noto Sans SC " + FONT_VERSION + ")")
 
     sign_shots = [str(ev / ("signage-%d.png" % i)) for i in range(len(SIGNAGE_CARDS))]
     for i, path in enumerate(sign_shots):
@@ -275,6 +279,16 @@ def main(argv=None):
                          caption="AC3 同一版式两种主题：左 默认 / 右 换色")
     ev_log("ac3-deck-theme-comparison.png")
 
+    # machine-readable font proof over the built tree: every PDF face embedded
+    # and every slide run on the theme font scheme
+    import font_audit
+    audit_rc = font_audit.main(["--root", str(out),
+                                "--log", str(out / "docs" / "checks" / "font-audit.log")])
+    log(lines, "font audit: " + ("ok" if audit_rc == 0 else "FAILED"))
+    if audit_rc != 0:
+        print("FONT AUDIT FAILED")
+        return 1
+
     def pp(p):
         """Repository-relative path so the manifest is portable between machines."""
         try:
@@ -289,8 +303,13 @@ def main(argv=None):
         "seat_cards": dict(seat, path=pp(seat["path"])),
         "badges": dict(badge, path=pp(badge["path"])),
         "signage": dict(sign, path=pp(sign["path"])),
-        "fonts": {"family": fonts["regular"], "mode": fonts["mode"],
-                  "source": fonts["source"], "files": 0},
+        "fonts": {"family": fonts["family"], "version": fonts["version"],
+                  "license": fonts["license"], "mode": fonts["mode"],
+                  "source": fonts["source"], "files": fonts["files"],
+                  "regular_file": fonts["regular_file"], "bold_file": fonts["bold_file"],
+                  "regular_sha256": fonts["regular_sha256"],
+                  "bold_sha256": fonts["bold_sha256"],
+                  "embedding": fonts["embedding"]},
         "agenda_range": {"a5": pp(rng_a5["path"]), "strip": pp(rng_st["path"]),
                          "counts": rng_a5["counts"]},
         "pdf": "reportlab " + (deck_pdf.__doc__ or "").splitlines()[0].strip(),

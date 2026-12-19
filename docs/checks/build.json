@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-13T00:12:41",
+  "built": "2026-12-19T15:22:10",
   "data": "data/attendees.csv",
   "attendees": 30,
   "seat_cards": {
@@ -42,10 +42,17 @@
     ]
   },
   "fonts": {
-    "family": "STSong-Light",
-    "mode": "builtin",
-    "source": "builtin",
-    "files": 0
+    "family": "Noto Sans SC",
+    "version": "2.004-H2",
+    "license": "SIL OFL 1.1",
+    "mode": "embedded",
+    "source": "Google Fonts / Noto Sans SC static Regular + Bold TrueType",
+    "files": 2,
+    "regular_file": "fonts/NotoSansSC-Regular.ttf",
+    "bold_file": "fonts/NotoSansSC-Bold.ttf",
+    "regular_sha256": "450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af",
+    "bold_sha256": "0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea",
+    "embedding": "TrueType subset (/FontFile2 + /ToUnicode)"
   },
   "agenda_range": {
     "a5": "cards/agenda/agenda-range-a5.pdf",

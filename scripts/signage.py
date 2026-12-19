@@ -90,7 +90,7 @@ def _icon_restroom(c, cx, cy, s):
 def build_signage(out_path):
     register_fonts()
     w, h = mmpt(210), mmpt(297)
-    c = Canvas(str(out_path), pagesize=(w, h))
+    c = Canvas(str(out_path), pagesize=(w, h), initialFontName=family(False))
     c.setTitle("会员空间平台 · 现场指引台卡")
     c.setAuthor("会员空间平台")
     for card in CARDS:

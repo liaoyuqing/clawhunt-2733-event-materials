@@ -2,15 +2,18 @@
 
 Asserts geometry, page counts, batch coverage, role labelling, agenda row counts,
 that the two deck themes really do recolour every layout, and that the build chain
-uses reportlab's built-in CID face without opening a font file. The seat-card tent
-is checked against the geometry spec in scripts/batch.py (three 200 x 100 mm panels
-on one 600 x 100 mm strip, folds at x=200/400, 3 mm bleed all round), not against
+embeds the two SHA-256-pinned Noto Sans SC 2.004-H2 TrueType faces (SIL OFL 1.1)
+from fonts/ instead of a system or built-in CID face. The seat-card tent is checked
+against the geometry spec in scripts/batch.py (three 200 x 100 mm panels on one
+600 x 100 mm strip, folds at x=200/400, 3 mm bleed all round), not against
 hand-written numbers.
 
-The built-in CID face has no ToUnicode map, so PDF text cannot be read back. Text
-coverage is therefore asserted on the drawing operations: a thin wrapper around
-reportlab Canvas records every string handed to drawString / drawCentredString /
-drawRightString while the artifacts are rebuilt in a temporary directory.
+The embedded subset faces carry ToUnicode maps, so PDF text can be read back.
+Text coverage is asserted on the drawing operations and re-verified by the font
+audit log: a thin wrapper around reportlab Canvas records every string handed to
+drawString / drawCentredString / drawRightString while the artifacts are rebuilt
+in a temporary directory, and docs/checks/font-audit.log proves the built PDFs
+extract as Unicode with only embedded NotoSansSC-Regular/Bold faces.
 
 Page sizes are read straight from the PDF page objects, so geometry, page-count
 and text-operation assertions need reportlab and python-pptx only. PyMuPDF stays
@@ -174,7 +177,7 @@ def _safe_console() -> None:
 
 
 class TextTap:
-    """Record every string reportlab draws, so a CID PDF can still be checked."""
+    """Record every string reportlab draws, an operation-level text proof."""
 
     METHODS = ("drawString", "drawCentredString", "drawRightString")
 
@@ -318,7 +321,7 @@ def main():
             deck_pkg.build_deck(work / "deck", theme)
             deck_pdf_pkg.build_pdf(work / "deck", theme)
         deck_taps[theme] = tap
-    check("a full offline rebuild succeeds with the built-in face",
+    check("a full offline rebuild succeeds with the embedded Noto Sans SC faces",
           (work / "deck" / "member-space-platform-default.pdf").exists(),
           "ref dir %s" % work.name)
 
@@ -329,7 +332,7 @@ def main():
           all(near(w, 606) and near(h, 106) for w, h in sizes_s), "%s mm" % (sizes_s[0],))
     missing = [r["name"] for r in rows if flat(r["name"]) not in seat_tap.flat]
     check("every attendee name printed on its card", not missing,
-          "%d names checked, TEXT LAYER=ops (builtin CID)" % len(rows))
+          "%d names checked, TEXT LAYER=ops (embedded Noto Sans SC)" % len(rows))
     sizes_st = pdf_pages(work / "seat-cards-30.pdf")
     check("seat cards (no bleed): 600 x 100 mm",
           all(near(w, 600) and near(h, 100) for w, h in sizes_st), "%s mm" % (sizes_st[0],))
@@ -370,7 +373,7 @@ def main():
           str(per_role))
     check("badge names all print",
           all(flat(r["name"]) in badge_tap.flat for r in rows),
-          "%d names, TEXT LAYER=ops" % len(rows))
+          "%d names, TEXT LAYER=ops + embedded TTF" % len(rows))
 
     # ---- agenda
     for n in (3, 10):
@@ -509,9 +512,21 @@ def main():
 
     build_log = ROOT / "docs" / "checks" / "build.log"
     build_log_text = build_log.read_text(encoding="utf-8") if build_log.exists() else ""
-    check("build log records the built-in face and no font file",
-          "font: builtin CID" in build_log_text and "no font file opened" in build_log_text,
+    check("build log records embedded Noto Sans SC and both pinned SHA-256 digests",
+          "font: embedded TrueType Noto Sans SC 2.004-H2 (SIL OFL 1.1)" in build_log_text
+          and "450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af" in build_log_text
+          and "0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea" in build_log_text,
           next((l for l in build_log_text.splitlines() if l.startswith("font:")), "missing"))
+    audit_log = ROOT / "docs" / "checks" / "font-audit.log"
+    audit_text = audit_log.read_text(encoding="utf-8") if audit_log.exists() else ""
+    check("font-audit.log proves 13 PDFs embed NotoSansSC Regular+Bold and 2 PPTX themes reference it",
+          "FONT AUDIT OK (pdfs=13," in audit_text
+          and "pages=" in audit_text
+          and "faces=NotoSansSC Regular+Bold embedded ttf" in audit_text
+          and "theme latin+ea=Noto Sans SC" in audit_text
+          and "literal_font_runs=0" in audit_text
+          and audit_text.count("-> OK") == 13,
+          next((l for l in audit_text.splitlines() if l.startswith("FONT AUDIT OK")), "missing"))
     check("build log records the reportlab slide backend",
           "deck pdf default: reportlab" in build_log_text and
           "deck pdf alt: reportlab" in build_log_text,
@@ -519,14 +534,30 @@ def main():
                "missing"))
     manifest = ROOT / "docs" / "checks" / "build.json"
     manifest_doc = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
-    check("build.json records fonts.files == 0 and a reportlab PDF",
-          manifest_doc.get("fonts", {}).get("files") == 0 and
+    mfonts = manifest_doc.get("fonts", {})
+    check("build.json records fonts.files == 2 embedded Noto Sans SC and a reportlab PDF",
+          mfonts.get("files") == 2 and mfonts.get("mode") == "embedded" and
+          mfonts.get("version") == "2.004-H2" and mfonts.get("license") == "SIL OFL 1.1" and
           str(manifest_doc.get("pdf", "")).startswith("reportlab"),
-          "%s / files=%s" % (manifest_doc.get("pdf"), manifest_doc.get("fonts", {}).get("files")))
+          "%s / files=%s mode=%s %s %s" % (manifest_doc.get("pdf"), mfonts.get("files"),
+                                           mfonts.get("mode"), mfonts.get("family"),
+                                           mfonts.get("version")))
 
     binaries = font_binaries()
-    check("the repository ships no font binary", not binaries,
-          "%d .ttf/.otf/.ttc files in the tracked tree" % len(binaries))
+    official = {"fonts/NotoSansSC-Regular.ttf", "fonts/NotoSansSC-Bold.ttf"}
+    check("the repository ships exactly the two official Noto Sans SC TTF files",
+          set(binaries) == official, ", ".join(sorted(binaries)))
+    actual_hashes = {
+        rel: __import__("hashlib").sha256((ROOT / rel).read_bytes()).hexdigest()
+        for rel in sorted(official)
+    }
+    check("bundled font files match the pinned SHA-256 manifest",
+          actual_hashes == theme_pkg.FONT_SHA256 and
+          (ROOT / "fonts" / "SHA256SUMS").is_file() and
+          (ROOT / "fonts" / "OFL.txt").is_file(),
+          "regular %s... bold %s..." % (
+              actual_hashes[ "fonts/NotoSansSC-Regular.ttf" ][:12],
+              actual_hashes[ "fonts/NotoSansSC-Bold.ttf" ][:12]))
 
     # reviewers commonly create the virtualenv inside the checkout; its
     # site-packages fonts are not repository content and must not fail the scan
@@ -547,19 +578,23 @@ def main():
         if created_root:
             shutil.rmtree(probe_root, ignore_errors=True)
     check("selfcheck ignores virtualenvs when counting font binaries",
-          not seen_with_venv,
+          set(seen_with_venv) == official and
+          not any("fake.ttf" in p for p in seen_with_venv),
           "%d font binaries seen with .venv/Lib/site-packages/fake.ttf" % len(seen_with_venv))
-    check("resident face is the built-in CID one",
-          theme_pkg.family(False) == "STSong-Light" and
-          theme_pkg.family(True) == "STSong-Light" and
-          theme_pkg.FONT_INFO.get("mode") == "builtin",
-          "%s / %s" % (theme_pkg.family(False), theme_pkg.FONT_INFO.get("mode")))
-    raised = False
-    try:
-        theme_pkg.font_file(False)
-    except RuntimeError:
-        raised = True
-    check("theme.font_file() refuses to name a font file", raised)
+    check("resident faces are Noto Sans SC Regular and Bold in embedded mode",
+          theme_pkg.family(False) == "Noto Sans SC" and
+          theme_pkg.family(True) == "Noto Sans SC Bold" and
+          theme_pkg.FONT_INFO.get("mode") == "embedded" and
+          theme_pkg.FONT_INFO.get("files") == 2,
+          "%s / %s / %s" % (theme_pkg.family(False), theme_pkg.family(True),
+                           theme_pkg.FONT_INFO.get("mode")))
+    ff_reg, ff_bold = theme_pkg.font_file(False), theme_pkg.font_file(True)
+    check("theme.font_file() returns the two bundled SHA-256-verified TTFs",
+          ff_reg.resolve() == (ROOT / "fonts" / "NotoSansSC-Regular.ttf").resolve() and
+          ff_bold.resolve() == (ROOT / "fonts" / "NotoSansSC-Bold.ttf").resolve() and
+          ff_reg.stat().st_size == 10540644 and ff_bold.stat().st_size == 10530408,
+          "%s (%d B), %s (%d B)" % (ff_reg.name, ff_reg.stat().st_size,
+                                    ff_bold.name, ff_bold.stat().st_size))
 
     # recolour proof in pixels: the cover panel colour must differ between themes.
     # This is the only assertion that needs a rasteriser; without PyMuPDF it is

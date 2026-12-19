@@ -3,9 +3,14 @@
 All geometry is in millimetres; print PDFs are built with reportlab.
 The deck reuses the same palette through the PPTX theme colour scheme.
 
-Build-time font policy: no third-party font binary is shipped or parsed. Every
-document uses reportlab's built-in CID face (STSong-Light), which needs no file
-on disk, so the build chain never opens a font parser on actor-supplied data.
+Font policy: every printed PDF and both deck PDFs are set in Noto Sans SC
+(Google Fonts static Regular and Bold, version 2.004-H2, SIL Open Font License
+1.1). The two unmodified official TrueType files live in fonts/ together with
+the OFL text and a SHA-256 manifest. register_fonts() checks both digests
+before reportlab registers them; reportlab then embeds subset TrueType faces
+(/FontFile2 + /ToUnicode) in every PDF, so no system font is needed to view or
+print the deliverables. The 16:9 PPTX deck points its theme major/minor fonts
+at the same family and every run references the theme font scheme.
 """
 from __future__ import annotations
 
@@ -64,15 +69,27 @@ def mix(a: str, b: str, t: float) -> Color:
                  ca.blue + (cb.blue - ca.blue) * t)
 
 # ---------------------------------------------------------------- fonts
-# One face, no files: reportlab ships the CID font STSong-Light. There is no
-# code path here that opens a .ttf/.otf/.ttc, so a malformed font binary cannot
-# reach a parser at build time. Metrics come from the same registered face that
-# draws the glyphs, so fitting stays exact.
-FONT_BUILTIN = "STSong-Light"
-FONT_FAMILY = FONT_BUILTIN
-FONT_BOLD = FONT_BUILTIN
-FONT_MODE = "builtin"
-FONT_SOURCE = "builtin"
+# Noto Sans SC 2.004-H2, SIL OFL 1.1. The two static TrueType instances below
+# are fixed official Google Fonts files (10,540,644 B and 10,530,408 B); their
+# SHA-256 digests are checked before either is registered. Metrics come from
+# the same registered faces that draw the glyphs, so fitting stays exact.
+FONT_NAME = "Noto Sans SC"
+FONT_VERSION = "2.004-H2"
+FONT_LICENSE = "SIL OFL 1.1"
+FONT_SOURCE = "Google Fonts / Noto Sans SC static Regular + Bold TrueType"
+FONT_FAMILY = "Noto Sans SC"
+FONT_BOLD = "Noto Sans SC Bold"
+FONT_MODE = "embedded"
+FONT_FILES_SPEC = {
+    "regular": "fonts/NotoSansSC-Regular.ttf",
+    "bold": "fonts/NotoSansSC-Bold.ttf",
+}
+FONT_SHA256 = {
+    "fonts/NotoSansSC-Regular.ttf":
+        "450625c8d46ab3df97b7904ded955ec2746d17ec76740cb1e91d1ba63a0f89af",
+    "fonts/NotoSansSC-Bold.ttf":
+        "0066a522a1ac007c1d72bc4fccb114f80ff7294641c78cead9715bd14d43b9ea",
+}
 FONT_FILES: dict = {}
 FONT_INFO: dict = {}
 NAME_MIN = 2                 # the 2-6 rule counts what a reader sees, 2-6 glyphs
@@ -82,19 +99,54 @@ NAME_MAX = 6
 _INVISIBLE = {"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\ufe0e", "\ufe0f"}
 
 
+def _sha256_file(path: Path) -> str:
+    """SHA-256 of a bundled font file, read in 1 MiB blocks."""
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def register_fonts(force: bool = False, **_ignored) -> dict:
-    """Register the built-in CJK face. Idempotent; never reads a font file."""
-    global FONT_FAMILY, FONT_BOLD, FONT_MODE, FONT_SOURCE
+    """Verify SHA-256 of both bundled Noto Sans SC TTFs, then register them.
+
+    Idempotent after the first successful call unless force=True. A missing
+    file or a digest mismatch raises RuntimeError; no unverified font reaches
+    reportlab. reportlab embeds subset TrueType fonts with ToUnicode maps.
+    """
     if FONT_INFO and not force:
         return FONT_INFO
-    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-    pdfmetrics.registerFont(UnicodeCIDFont(FONT_BUILTIN))
-    FONT_FAMILY = FONT_BOLD = FONT_BUILTIN
-    FONT_MODE = FONT_SOURCE = "builtin"
+    from reportlab.pdfbase.ttfonts import TTFont
+    digests = {}
+    for face, rel in FONT_FILES_SPEC.items():
+        path = ROOT / rel
+        if not path.is_file():
+            raise RuntimeError("missing bundled font file: " + rel)
+        digest = _sha256_file(path)
+        expected = FONT_SHA256[rel]
+        if digest != expected:
+            raise RuntimeError("SHA-256 mismatch for %s: %s != %s" % (
+                rel, digest, expected))
+        digests[face] = digest
+    regular_path = ROOT / FONT_FILES_SPEC["regular"]
+    bold_path = ROOT / FONT_FILES_SPEC["bold"]
+    pdfmetrics.registerFont(TTFont(FONT_FAMILY, str(regular_path)))
+    pdfmetrics.registerFont(TTFont(FONT_BOLD, str(bold_path)))
+    pdfmetrics.registerFontFamily(FONT_FAMILY, normal=FONT_FAMILY, bold=FONT_BOLD,
+                                  italic=FONT_FAMILY, boldItalic=FONT_BOLD)
     FONT_FILES.clear()
+    FONT_FILES.update({"regular": regular_path, "bold": bold_path})
     FONT_INFO.clear()
-    FONT_INFO.update({"regular": FONT_FAMILY, "bold": FONT_BOLD, "mode": "builtin",
-                      "source": "builtin", "regular_file": "", "bold_file": ""})
+    FONT_INFO.update({
+        "regular": FONT_FAMILY, "bold": FONT_BOLD, "mode": FONT_MODE,
+        "source": FONT_SOURCE, "family": FONT_NAME, "version": FONT_VERSION,
+        "license": FONT_LICENSE, "files": 2,
+        "regular_file": FONT_FILES_SPEC["regular"],
+        "bold_file": FONT_FILES_SPEC["bold"],
+        "regular_sha256": digests["regular"], "bold_sha256": digests["bold"],
+        "embedding": "TrueType subset (/FontFile2 + /ToUnicode)",
+    })
     return FONT_INFO
 
 
@@ -105,9 +157,9 @@ def family(bold: bool = False) -> str:
 
 
 def font_file(bold: bool = False) -> Path:
-    """There is no font file by design; the PNG renderer must not need one."""
-    raise RuntimeError("no font file is used: documents are set in the built-in CID "
-                       "face " + FONT_BUILTIN)
+    """Path of the SHA-256-verified bundled font used for this weight."""
+    register_fonts()
+    return FONT_FILES["bold" if bold else "regular"]
 
 def text_width(text: str, size: float, bold: bool = False) -> float:
     return pdfmetrics.stringWidth(text, family(bold), size)

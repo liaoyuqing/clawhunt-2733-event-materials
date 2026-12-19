@@ -120,9 +120,9 @@ def _panel_face(c, x, y, w, h, a, fit_log):
 def _record_text(c, sink):
     """Collect every string a face draws into an optional sink list.
 
-    The builtin font source is a reportlab CID face (STSong-Light) whose PDF has
-    no ToUnicode map, so text cannot be recovered from the PDF. Recording the
-    drawString arguments at generation time proves text coverage on that path.
+    The embedded Noto Sans SC subsets carry ToUnicode maps, so the PDF text can
+    be read back. Recording the drawString arguments at generation time keeps
+    an independent proof of coverage on the generation path as well.
     """
     if sink is None:
         return
@@ -184,7 +184,7 @@ def build_seat_cards(csv_path, out_path, bleed=True, fit_log=None, pages=None,
     page = (mmpt(trim_w + 2 * b), mmpt(trim_h + 2 * b))
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    c = Canvas(str(out), pagesize=page)
+    c = Canvas(str(out), pagesize=page, initialFontName=family(False))
     _record_text(c, text_sink)
     c.setTitle("会员空间平台 · 席位卡")
     c.setAuthor("会员空间平台")
@@ -269,7 +269,7 @@ def build_badges(csv_path, out_path, bleed=True, pages=None, text_sink=None) -> 
     page = (mmpt(trim_w + 2 * b), mmpt(trim_h + 2 * b))
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    c = Canvas(str(out), pagesize=page)
+    c = Canvas(str(out), pagesize=page, initialFontName=family(False))
     _record_text(c, text_sink)
     c.setTitle("会员空间平台 · 参会胸牌")
     c.setAuthor("会员空间平台")

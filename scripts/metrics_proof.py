@@ -1,9 +1,9 @@
 """Deterministic, offline proof of the layout numbers behind AC2 and AC3.
 
 This script is deliberately small: it uses only the Python standard library plus
-reportlab (already required to draw the PDFs) and the CID face reportlab ships
-with itself. It never imports PyMuPDF, never starts LibreOffice, never reads a
-font file from disk and never touches the network. Given the same repository it
+reportlab and the two SHA-256-verified Noto Sans SC TrueType files bundled in
+fonts/ (the same faces every PDF embeds). It never imports PyMuPDF, never starts
+LibreOffice and never touches the network. Given the same repository it
 prints the same sha256 on any machine, so a reviewer can reproduce the name
 fitting and the theme numbers without trusting any log in this repository.
 
@@ -13,7 +13,8 @@ theme palette is hashed token by token together with its key colour values.
 
 Prints "METRICS PROOF OK (names=30, fits=30, themes=2, sha256=<hex>)" and writes
 docs/checks/metrics-proof.log. Exits 1 if a name would overflow, if anything
-other than the built-in face is in use, or if two independent runs disagree.
+other than the embedded Noto Sans SC faces are in use, or if two independent
+runs disagree.
 """
 from __future__ import annotations
 
@@ -39,15 +40,17 @@ LOG_PATH = ROOT / "docs" / "checks" / "metrics-proof.log"
 def measure() -> list:
     """Return the canonical proof lines for the current checkout."""
     info = theme.register_fonts(force=True)
-    if info["mode"] != "builtin":
-        print("METRICS PROOF FAILED: built-in face not used (mode=%s)" % info["mode"])
+    if info["mode"] != "embedded":
+        print("METRICS PROOF FAILED: embedded face not used (mode=%s)" % info["mode"])
         raise SystemExit(1)
 
     rows = list(csv.DictReader(
         (ROOT / "data" / "attendees.csv").read_text(encoding="utf-8-sig").splitlines()))
     lines = [
         "proof: python=%s reportlab=%s" % (sys.version.split()[0], _reportlab_version()),
-        "face: %s (builtin CID, no file)" % info["regular"],
+        "face: %s %s (embedded TrueType subset; %s = %s, %s = %s)" % (
+            info["family"], info["version"], info["regular_file"],
+            info["regular_sha256"], info["bold_file"], info["bold_sha256"]),
         "seat face: %.1f x %.1f mm, name limit %.3f pt (%.1f mm)" % (
             FACE_MM[0], FACE_MM[1], LIMIT_PT, LIMIT_PT * 25.4 / 72.0),
     ]
